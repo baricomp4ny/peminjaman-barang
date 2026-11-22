@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\KondisiUnit;
+use App\Enums\StatusUnit;
 use App\Exports\LaporanExport;
 use App\Models\Barang;
 use App\Models\Peminjaman;
@@ -98,7 +99,7 @@ class LaporanService
         return [
             'kolom' => ['No', 'Kode Peminjaman', 'Peminjam', 'Kode Unit', 'Barang', 'Diserahkan', 'Dikembalikan', 'Kondisi', 'Terlambat (hari)', 'Catatan'],
             'baris' => $data->values()->map(fn ($u, $i) => [
-                $i + 1, $u->peminjaman->kode_peminjaman, $u->peminjaman->peminjam->name, $u->unitBarang->kode_unit,
+                $i + 1, $u->peminjaman->kode_peminjaman, $u->peminjaman->peminjam->name, $u->unitBarang->kode_unit ?? 'Tanpa QR (stok jumlah)',
                 $u->unitBarang->barang->nama, $u->peminjaman->diserahkan_pada->format('d/m/Y'), $u->dikembalikan_pada->format('d/m/Y H:i'),
                 $u->kondisi_kembali->label(), $u->hari_terlambat, $u->catatan ?? '-',
             ])->all(),
@@ -127,37 +128,77 @@ class LaporanService
 
     private function inventaris(): array
     {
-        $data = UnitBarang::with(['barang.kategori', 'lokasi', 'pengembalianTerakhir'])->orderBy('kode_unit')->get();
+        $qr = UnitBarang::with(['barang.kategori', 'pengembalianTerakhir'])
+            ->whereNotNull('kode_unit')
+            ->orderBy('kode_unit')
+            ->get();
+        $stokJumlah = UnitBarang::query()
+            ->whereNull('kode_unit')
+            ->selectRaw('barang_id, kondisi, status, COUNT(*) as jumlah')
+            ->with('barang.kategori')
+            ->groupBy('barang_id', 'kondisi', 'status')
+            ->get();
 
-        // Rekap per tahun pembelian (tanggal_perolehan), unit tanpa tanggal masuk "Tanpa tahun"
-        $perTahun = $data->groupBy(fn ($u) => $u->tanggal_perolehan?->format('Y') ?? 'Tanpa tahun')
+        // Rekap tahun pembelian untuk QR; stok jumlah tidak menyimpan tanggal per unit.
+        $perTahun = $qr->groupBy(fn ($u) => $u->tanggal_perolehan?->format('Y') ?? 'Tanpa tahun')
             ->sortKeys()
             ->mapWithKeys(fn ($unit, $tahun) => ['Tahun '.$tahun => $unit->count().' unit ('.$unit->countBy(fn ($u) => $u->kondisi->label())->map(fn ($n, $k) => $n.' '.strtolower($k))->join(', ').')']);
 
+        $baris = $qr->map(fn ($u) => [
+            'nama' => $u->barang->nama,
+            'kode' => $u->kode_unit,
+            'kategori' => $u->barang->kategori->nama,
+            'jumlah' => 1,
+            'kondisi' => $u->kondisi->label(),
+            'status' => $u->status->label(),
+            'keterangan' => $u->keteranganKondisi(),
+            'tahun' => $u->tanggal_perolehan?->format('Y') ?? '-',
+            'tanggal' => $u->tanggal_perolehan?->format('d/m/Y') ?? '-',
+            'unit' => $u,
+        ])->concat($stokJumlah->map(fn ($stok) => [
+            'nama' => $stok->barang->nama,
+            'kode' => '—',
+            'kategori' => $stok->barang->kategori->nama,
+            'jumlah' => (int) $stok->jumlah,
+            'kondisi' => $stok->kondisi->label(),
+            'status' => $stok->status->label(),
+            'keterangan' => 'Stok dicatat berdasarkan jumlah',
+            'tahun' => '-',
+            'tanggal' => '-',
+            'unit' => null,
+            'barang' => $stok->barang,
+        ]))->sortBy(fn ($r) => $r['nama'].' '.$r['kode'])->values();
+
+        $jumlahKondisi = fn (KondisiUnit $kondisi) => $qr->where('kondisi', $kondisi)->count()
+            + (int) $stokJumlah->where('kondisi', $kondisi)->sum('jumlah');
+        $jumlahStatus = fn (StatusUnit $status) => $qr->where('status', $status)->count()
+            + (int) $stokJumlah->where('status', $status)->sum('jumlah');
+        $total = $qr->count() + (int) $stokJumlah->sum('jumlah');
+
         return [
-            'kolom' => ['No', 'Kode Unit', 'Barang', 'Kategori', 'Lokasi', 'Kondisi', 'Keterangan Kondisi', 'Status', 'Tahun Pembelian', 'Tgl Perolehan'],
-            'baris' => $data->values()->map(fn ($u, $i) => [
-                $i + 1, $u->kode_unit, $u->barang->nama, $u->barang->kategori->nama, $u->lokasi->nama,
-                $u->kondisi->label(), $u->keteranganKondisi(), $u->status->label(),
-                $u->tanggal_perolehan?->format('Y') ?? '-', $u->tanggal_perolehan?->format('d/m/Y') ?? '-',
+            'kolom' => ['No', 'Kode QR', 'Barang', 'Kategori', 'Jumlah', 'Kondisi', 'Status', 'Keterangan Kondisi', 'Tahun Pembelian', 'Tgl Perolehan'],
+            'baris' => $baris->values()->map(fn ($r, $i) => [
+                $i + 1, $r['kode'], $r['nama'], $r['kategori'], $r['jumlah'],
+                $r['kondisi'], $r['status'], $r['keterangan'], $r['tahun'], $r['tanggal'],
             ])->all(),
             'ringkasan' => array_merge(
-                ['Total unit' => $data->count()],
-                $data->countBy(fn ($r) => $r->kondisi->label())->mapWithKeys(fn ($n, $k) => ['Kondisi '.strtolower($k) => $n])->all(),
-                $data->countBy(fn ($r) => $r->status->value)->mapWithKeys(fn ($n, $s) => ['Status '.$s => $n])->all(),
+                ['Total unit' => $total],
+                collect(KondisiUnit::cases())->mapWithKeys(fn ($k) => ['Kondisi '.strtolower($k->label()) => $jumlahKondisi($k)])->all(),
+                collect(StatusUnit::cases())->mapWithKeys(fn ($s) => ['Status '.$s->value => $jumlahStatus($s)])->all(),
                 $perTahun->all(),
             ),
             'web' => $this->web(
                 kartu: [
-                    ['Total unit', $data->count(), false],
-                    ['Kondisi baik', $data->where('kondisi', KondisiUnit::Baik)->count(), false],
-                    ['Kondisi rusak', $data->where('kondisi', KondisiUnit::Rusak)->count(), true],
-                    ['Kondisi hilang', $data->where('kondisi', KondisiUnit::Hilang)->count(), true],
+                    ['Total unit', $total, false],
+                    ['Kondisi baik', $jumlahKondisi(KondisiUnit::Baik), false],
+                    ['Kondisi rusak', $jumlahKondisi(KondisiUnit::Rusak), true],
+                    ['Kondisi hilang', $jumlahKondisi(KondisiUnit::Hilang), true],
                 ],
-                utama: [1 => '1fr', 2 => '1.8fr', 4 => '1.5fr', 5 => '1fr', 7 => '1fr'],
-                pil: [5, 7],
-                aksi: $data->values()->map(fn ($u) => [
-                    [$u->status->value === 'perbaikan' ? 'Buka unit & perbaikan' : 'Buka unit', route('admin.unit.edit', $u)],
+                utama: [1 => '1fr', 2 => '1.8fr', 4 => '1fr', 5 => '1fr', 6 => '1fr'],
+                pil: [5, 6],
+                aksi: $baris->map(fn ($r) => [
+                    [$r['unit'] && $r['unit']->status->value === 'perbaikan' ? 'Buka unit & perbaikan' : 'Buka unit',
+                        $r['unit'] ? route('admin.unit.edit', $r['unit']) : route('admin.barang.show', $r['barang'])],
                 ])->all(),
             ),
         ];
@@ -183,7 +224,7 @@ class LaporanService
             $hari = $belum ? $this->keterlambatan->hariTerlambat($p->tanggal_rencana_kembali, today()) : $u->hari_terlambat;
 
             return [
-                $i + 1, $p->kode_peminjaman, $p->peminjam->name, $p->peminjam->no_hp ?? '-', $u->unitBarang->kode_unit, $u->unitBarang->barang->nama,
+                $i + 1, $p->kode_peminjaman, $p->peminjam->name, $p->peminjam->no_hp ?? '-', $u->unitBarang->kode_unit ?? 'Tanpa QR (stok jumlah)', $u->unitBarang->barang->nama,
                 $p->tanggal_rencana_kembali->format('d/m/Y'), $belum ? 'Belum kembali' : $u->dikembalikan_pada->format('d/m/Y'),
                 $hari.($belum ? ' (berjalan)' : ''),
             ];

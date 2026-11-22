@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
-<title>{{ isset($title) ? $title.' — ' : '' }}{{ config('app.name', 'Peminjaman Alat') }}</title>
+<title>{{ isset($title) ? $title.' — ' : '' }}{{ config('app.name', 'Inventaris Alat') }}</title>
 
 <!-- Fonts (bunny.net: alternatif Google Fonts yang ramah privasi) -->
 <link rel="preconnect" href="https://fonts.bunny.net">

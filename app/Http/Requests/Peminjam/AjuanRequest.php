@@ -15,6 +15,26 @@ use Illuminate\Validation\Validator;
 /** Form ajuan publik: peminjam tidak login, identitas diisi di form. */
 class AjuanRequest extends FormRequest
 {
+    public const PROGRAM_STUDI = [
+        'Komunikasi Digital dan Media' => 'KMN',
+        'Ekowisata' => 'EKW',
+        'Teknologi Rekayasa Perangkat Lunak' => 'TPL',
+        'Teknologi Rekayasa Komputer' => 'TEK',
+        'Supervisor Jaminan Mutu Pangan' => 'JMP',
+        'Manajemen Industri Jasa Makanan dan Gizi' => 'GZI',
+        'Pemuliaan Tanaman dan Teknologi Benih' => 'PTB',
+        'Teknologi dan Manajemen Pembenihan Ikan' => 'IKN',
+        'Teknologi dan Manajemen Ternak' => 'TNK',
+        'Manajemen Agribisnis' => 'MAB',
+        'Manajemen Industri' => 'MNI',
+        'Analisis Kimia' => 'AKM',
+        'Teknik dan Manajemen Lingkungan' => 'LNK',
+        'Akuntansi' => 'AKN',
+        'Paramedik Veteriner' => 'PVT',
+        'Teknologi dan Manajemen Produksi Perkebunan' => 'TMP',
+        'Teknologi Produksi dan Pengembangan Masyarakat Pertanian' => 'PPP',
+    ];
+
     public function authorize(): bool
     {
         return true;
@@ -38,7 +58,7 @@ class AjuanRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'nomor_identitas' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9.\-]+$/'],
             'email' => ['required', 'string', 'email', 'max:255'],
-            'unit' => ['nullable', 'string', 'max:100'],
+            'unit' => ['nullable', 'string', 'in:'.implode(',', array_keys(self::PROGRAM_STUDI))],
             'no_hp' => ['required', 'regex:/^[0-9+\-\s]{8,20}$/'],
             // Jebakan bot: kolom tersembunyi ini harus kosong
             'website' => ['prohibited'],
@@ -95,12 +115,6 @@ class AjuanRequest extends FormRequest
                 $maksHari = Pengaturan::angka(Pengaturan::LAMA_PINJAM_MAKS);
                 if ($mulai->diffInDays($selesai) > $maksHari) {
                     $validator->errors()->add('tanggal_rencana_kembali', "Lama pinjam maksimal {$maksHari} hari.");
-                }
-
-                $maksUnit = Pengaturan::angka(Pengaturan::UNIT_MAKS_PER_AJUAN);
-                $total = collect($this->input('items'))->sum('jumlah');
-                if ($total > $maksUnit) {
-                    $validator->errors()->add('items', "Total maksimal {$maksUnit} unit per ajuan (Anda meminta {$total}).");
                 }
 
                 // Peringatan awal ketersediaan; dicek ulang saat admin menyetujui

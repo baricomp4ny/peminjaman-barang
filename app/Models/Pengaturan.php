@@ -13,12 +13,8 @@ class Pengaturan extends Model
 
     public const LAMA_PINJAM_MAKS = 'lama_pinjam_maks';
 
-    public const UNIT_MAKS_PER_AJUAN = 'unit_maks_per_ajuan';
-
     /** Lama penangguhan pengajuan (hari) setelah mengembalikan terlambat; 0 = tanpa penangguhan. */
     public const LAMA_PENANGGUHAN_HARI = 'lama_penangguhan_hari';
-
-    public const BATAS_AMBIL_HARI = 'batas_ambil_hari';
 
     /** Estimasi lama peninjauan ajuan (hari kerja), ditampilkan di form ajuan. */
     public const ESTIMASI_PENINJAUAN_HARI = 'estimasi_peninjauan_hari';
@@ -29,9 +25,7 @@ class Pengaturan extends Model
     /** Nilai bawaan bila belum ada di database. */
     public const DEFAULT = [
         self::LAMA_PINJAM_MAKS => 7,
-        self::UNIT_MAKS_PER_AJUAN => 3,
         self::LAMA_PENANGGUHAN_HARI => 7,
-        self::BATAS_AMBIL_HARI => 1,
         self::ESTIMASI_PENINJAUAN_HARI => 2,
     ];
 

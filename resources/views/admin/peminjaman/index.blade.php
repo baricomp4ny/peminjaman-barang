@@ -34,7 +34,7 @@
                             <td class="px-4 py-3">{{ $p->ringkasanBarang() }}</td>
                             <td class="whitespace-nowrap px-4 py-3">
                                 @if ($tab === 'disetujui')
-                                    {{ $p->tanggal_pinjam->translatedFormat('d M') }} – {{ $service->batasAmbil($p)->translatedFormat('d M Y') }}
+                                    Siap diambil sejak {{ $p->tanggal_pinjam->translatedFormat('d M Y') }}
                                 @else
                                     {{ $p->tanggal_rencana_kembali->translatedFormat('d M Y') }}
                                 @endif

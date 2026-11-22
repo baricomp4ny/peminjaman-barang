@@ -8,6 +8,8 @@
             'urlCek' => route('admin.scan.cek-unit'),
             'urlSerah' => route('admin.peminjaman.serahkan', '__ID__'),
             'urlKembali' => route('admin.pengembalian.store', '__ID__'),
+            'urlFormSerah' => route('admin.peminjaman.serah', '__ID__'),
+            'urlFormKembali' => route('admin.pengembalian.create', '__ID__'),
             'hariIni' => now()->toDateString(),
         ]))" @beforeunload.window="matikanKamera()">
 
@@ -123,9 +125,13 @@
                         <ul class="mt-2 space-y-1 text-sm" x-show="mode === 'serah'">
                             <template x-for="d in transaksi.detail" :key="d.barang_id">
                                 <li class="flex items-center justify-between rounded-2xl border px-3 py-2"
-                                    :class="jumlahTerscan(d.barang_id) === d.jumlah ? 'border-marian-400 bg-marian-100' : ''">
-                                    <span x-text="d.nama"></span>
-                                    <span class="font-semibold" x-text="jumlahTerscan(d.barang_id) + ' / ' + d.jumlah + (jumlahTerscan(d.barang_id) === d.jumlah ? ' ✔' : '')"></span>
+                                    :class="(d.metode === 'jumlah' ? Number(jumlahBarang[d.barang_id]) === d.jumlah : jumlahTerscan(d.barang_id) === d.jumlah) ? 'border-marian-400 bg-marian-100' : ''">
+                                    <span class="min-w-0 flex-1 truncate" x-text="d.nama + (d.metode === 'jumlah' ? ' (stok jumlah)' : '')"></span>
+                                    <template x-if="d.metode === 'jumlah'">
+                                        <input type="number" min="0" :max="d.jumlah" x-model.number="jumlahBarang[d.barang_id]"
+                                               class="w-20 rounded-xl border-marian-200 text-sm" :aria-label="'Jumlah ' + d.nama">
+                                    </template>
+                                    <span x-show="d.metode !== 'jumlah'" class="font-semibold" x-text="jumlahTerscan(d.barang_id) + ' / ' + d.jumlah + (jumlahTerscan(d.barang_id) === d.jumlah ? ' ✔' : '')"></span>
                                 </li>
                             </template>
                         </ul>
@@ -134,8 +140,9 @@
                         <p class="mt-2 text-sm text-marian-600" x-show="mode === 'kembali'">
                             Belum kembali:
                             <template x-for="u in transaksi.belum_kembali" :key="u.unit_id">
-                                <span class="me-1 inline-block rounded px-1.5 font-mono text-xs"
-                                      :class="sudahDipindai(u.unit_id) ? 'bg-marian-800 text-white line-through' : 'bg-marian-50'" x-text="u.kode_unit"></span>
+                                <span class="me-1 inline-block rounded px-1.5 text-xs"
+                                      :class="sudahDipindai(u.unit_id) ? 'bg-marian-800 text-white line-through' : 'bg-marian-50'"
+                                      x-text="u.kode_unit || (u.nama + ' (tanpa QR; gunakan form pengembalian)')"></span>
                             </template>
                         </p>
 
@@ -169,6 +176,9 @@
                             <input type="hidden" name="dari_scan" value="1">
                             <template x-if="mode === 'serah'">
                                 <div>
+                                    <template x-for="d in transaksi.detail.filter(barang => barang.metode === 'jumlah')" :key="d.barang_id">
+                                        <input type="hidden" :name="'jumlah_barang[' + d.barang_id + ']'" :value="jumlahBarang[d.barang_id]">
+                                    </template>
                                     <template x-for="u in dipindai" :key="u.unit_id">
                                         <input type="hidden" name="kode_unit[]" :value="u.kode_unit">
                                     </template>
@@ -191,6 +201,10 @@
                                 <span x-text="mode === 'serah' ? 'Selesaikan serah-terima' : 'Simpan pengembalian (' + dipindai.length + ' unit)'"></span>
                             </x-primary-button>
                             <p class="mt-1 text-xs text-marian-500" x-show="mode === 'serah' && !lengkap()">Tombol aktif setelah semua jenis barang lengkap.</p>
+                            <a x-show="mode === 'kembali' && transaksi.belum_kembali.some(u => !u.kode_unit)"
+                               :href="cfg.urlFormKembali.replace('__ID__', transaksi.id)" class="mt-3 inline-block text-sm font-semibold text-marian-800 underline">
+                                Catat pengembalian stok tanpa QR
+                            </a>
                         </form>
                     </div>
                 </template>

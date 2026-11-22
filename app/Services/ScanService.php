@@ -177,6 +177,7 @@ class ScanService
                 'barang_id' => $d->barang_id,
                 'nama' => $d->barang->nama,
                 'jumlah' => $d->jumlah,
+                'metode' => $d->barang->metode_pencatatan->value,
             ])->values(),
             // Untuk mode pengembalian: unit yang masih di tangan peminjam
             'belum_kembali' => $p->peminjamanUnit->whereNull('dikembalikan_pada')->map(fn ($u) => [

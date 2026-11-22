@@ -4,7 +4,6 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Barang;
 use App\Models\Kategori;
-use App\Models\Lokasi;
 use App\Models\UnitBarang;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,12 +23,12 @@ class HapusTerpilihTest extends TestCase
         $this->admin = User::factory()->admin()->create(['name' => 'Admin Utama']);
     }
 
-    public function test_keenam_halaman_punya_checkbox_dan_bilah_hapus(): void
+    public function test_lima_halaman_punya_checkbox_dan_bilah_hapus(): void
     {
         $this->buatBarang('PRJ', 1);
         User::factory()->create();
 
-        foreach (['barang', 'unit', 'kategori', 'lokasi', 'peminjam', 'pengaturan/admin'] as $hal) {
+        foreach (['barang', 'unit', 'kategori', 'peminjam', 'pengaturan/admin'] as $hal) {
             $this->actingAs($this->admin)->get("/admin/{$hal}")->assertOk()
                 ->assertSee('pilihBanyak', false)
                 ->assertSee('Hapus terpilih')
@@ -50,11 +49,10 @@ class HapusTerpilihTest extends TestCase
         $this->assertSame(['PRJ-001'], UnitBarang::pluck('kode_unit')->all());
     }
 
-    public function test_kategori_lokasi_barang_dilewati_bila_masih_dipakai(): void
+    public function test_kategori_dan_barang_dilewati_bila_masih_dipakai(): void
     {
-        $this->buatBarang('PRJ', 1); // kategori "Umum" & lokasi "Gudang" dipakai
+        $this->buatBarang('PRJ', 1); // kategori "Umum" dipakai
         $kosongK = Kategori::create(['nama' => 'Kosong']);
-        $kosongL = Lokasi::create(['nama' => 'Rak Kosong']);
         $tanpaUnit = Barang::create(['kategori_id' => $kosongK->id, 'kode' => 'XYZ', 'nama' => 'Tanpa Unit']);
 
         $this->actingAs($this->admin)->delete('/admin/barang/hapus-terpilih', ['id' => Barang::pluck('id')->all()])
@@ -65,9 +63,6 @@ class HapusTerpilihTest extends TestCase
         $this->assertModelMissing($kosongK);
         $this->assertDatabaseHas('kategori', ['nama' => 'Umum']);
 
-        $this->delete('/admin/lokasi/hapus-terpilih', ['id' => Lokasi::pluck('id')->all()])->assertSessionHas('success');
-        $this->assertModelMissing($kosongL);
-        $this->assertDatabaseHas('lokasi', ['nama' => 'Gudang']);
     }
 
     public function test_peminjam_dan_admin_dilindungi(): void

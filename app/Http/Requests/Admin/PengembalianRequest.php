@@ -21,19 +21,49 @@ class PengembalianRequest extends FormRequest
     {
         return [
             'tanggal_kembali' => ['required', 'date', 'before_or_equal:today'],
-            'unit' => ['required', 'array'],
+            'unit' => ['nullable', 'array'],
             'unit.*.pilih' => ['nullable', 'boolean'],
             'unit.*.kondisi' => ['required_if:unit.*.pilih,1', 'nullable', Rule::enum(KondisiUnit::class)],
             'unit.*.catatan' => ['nullable', 'string', 'max:255'],
+            'barang' => ['nullable', 'array'],
+            'barang.*.jumlah' => ['required', 'integer', 'min:0'],
+            'barang.*.kondisi' => ['required', Rule::enum(KondisiUnit::class)],
+            'barang.*.catatan' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function ($validator) {
+                $adaUnit = collect($this->input('unit', []))->contains(fn ($data) => ! empty($data['pilih']));
+                $adaJumlah = collect($this->input('barang', []))->contains(fn ($data) => (int) ($data['jumlah'] ?? 0) > 0);
+                if (! $adaUnit && ! $adaJumlah) {
+                    $validator->errors()->add('unit', 'Pilih unit QR atau isi jumlah barang yang dikembalikan.');
+                }
+            },
         ];
     }
 
     /** @return array<int, array{kondisi:string, catatan:?string}> unit yang dipilih */
     public function unitDipilih(): array
     {
-        return collect($this->validated('unit'))
+        return collect($this->validated('unit', []))
             ->filter(fn ($u) => ! empty($u['pilih']))
             ->map(fn ($u) => ['kondisi' => $u['kondisi'], 'catatan' => $u['catatan'] ?? null])
+            ->all();
+    }
+
+    /** @return array<string, array{jumlah:int, kondisi:string, catatan:?string}> */
+    public function jumlahBarangDipilih(): array
+    {
+        return collect($this->validated('barang', []))
+            ->filter(fn ($data) => (int) $data['jumlah'] > 0)
+            ->map(fn ($data) => [
+                'jumlah' => (int) $data['jumlah'],
+                'kondisi' => $data['kondisi'],
+                'catatan' => $data['catatan'] ?? null,
+            ])
             ->all();
     }
 

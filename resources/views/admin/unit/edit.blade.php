@@ -5,7 +5,7 @@
 <x-app-layout>
     <x-slot name="header"><span class="text-sm text-marian-500">Data Barang</span></x-slot>
 
-    <x-admin.judul :judul="'Ubah Unit '.$unit->kode_unit" :kembali="route('admin.barang.show', $unit->barang_id)" />
+    <x-admin.judul :judul="'Ubah '.($unit->kode_unit ? 'Unit '.$unit->kode_unit : 'Stok '.$unit->barang->nama)" :kembali="route('admin.barang.show', $unit->barang_id)" />
 
     {{-- Unit dalam perbaikan: satu klik untuk mengembalikannya ke kondisi baik & tersedia --}}
     @if ($unit->status === StatusUnit::Perbaikan)
@@ -31,23 +31,13 @@
         @endif
 
         <dl class="mb-4 grid gap-3 text-sm sm:grid-cols-2">
-            <div><dt class="text-marian-500">Kode Unit</dt><dd class="font-mono font-medium">{{ $unit->kode_unit }}</dd></div>
+            <div><dt class="text-marian-500">Kode Unit</dt><dd class="font-mono font-medium">{{ $unit->kode_unit ?? 'Tidak memakai QR unit' }}</dd></div>
             <div><dt class="text-marian-500">Jenis Barang</dt><dd class="font-medium">{{ $unit->barang->nama }}</dd></div>
         </dl>
 
         <form method="POST" action="{{ route('admin.unit.update', $unit) }}" class="space-y-4">
             @csrf
             @method('PUT')
-
-            <div>
-                <x-input-label for="lokasi_id" value="Lokasi *" />
-                <x-select id="lokasi_id" name="lokasi_id" class="mt-1 block w-full" required>
-                    @foreach ($lokasi as $l)
-                        <option value="{{ $l->id }}" @selected(old('lokasi_id', $unit->lokasi_id) == $l->id)>{{ $l->nama }}</option>
-                    @endforeach
-                </x-select>
-                <x-input-error :messages="$errors->get('lokasi_id')" class="mt-2" />
-            </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>

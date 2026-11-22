@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\LabelRequest;
 use App\Models\Barang;
-use App\Models\Lokasi;
 use App\Models\UnitBarang;
 use App\Services\QrService;
 use Illuminate\Http\Response;
@@ -16,6 +15,8 @@ class QrController extends Controller
     /** Gambar QR satu unit (SVG). ?unduh=1 untuk menyimpan sebagai file. */
     public function unit(UnitBarang $unit, QrService $qr): Response
     {
+        abort_unless($unit->kode_unit !== null, 404, 'Stok jumlah tidak memiliki QR per unit.');
+
         // Ukuran dibatasi agar tidak bisa diminta gambar raksasa
         $ukuran = max(80, min(600, (int) request('ukuran', 240)));
         $response = response($qr->svg($unit->kode_unit, $ukuran))
@@ -35,8 +36,8 @@ class QrController extends Controller
         $unit = UnitBarang::with('barang')
             ->when($request->filled('unit'), fn ($q) => $q->whereIn('id', $request->input('unit')))
             ->when($request->filled('barang_id'), fn ($q) => $q->where('barang_id', $request->barang_id))
-            ->when($request->filled('lokasi_id'), fn ($q) => $q->where('lokasi_id', $request->lokasi_id))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->whereNotNull('kode_unit')
             ->orderBy('kode_unit')
             ->limit(500)
             ->get();
@@ -49,7 +50,6 @@ class QrController extends Controller
             'svg' => $svg,
             'kolom' => (int) $request->input('kolom', 4),
             'barang' => Barang::orderBy('nama')->get(['id', 'nama', 'kode']),
-            'lokasi' => Lokasi::orderBy('nama')->get(['id', 'nama']),
         ]);
     }
 }

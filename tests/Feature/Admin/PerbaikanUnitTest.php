@@ -24,13 +24,13 @@ class PerbaikanUnitTest extends TestCase
 
         // 1) Admin menandai rusak lewat form ubah unit (dengan keterangan)
         $this->actingAs($admin)->put("/admin/unit/{$unit->id}", [
-            'lokasi_id' => $unit->lokasi_id, 'kondisi' => 'rusak', 'status' => 'perbaikan',
+            'kondisi' => 'rusak', 'status' => 'perbaikan',
             'keterangan' => 'Lensa retak saat dibersihkan',
         ])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('riwayat_kondisi_unit', ['unit_barang_id' => $unit->id, 'jenis' => 'ubah_manual', 'keterangan' => 'Lensa retak saat dibersihkan']);
 
         // Simpan tanpa perubahan kondisi/status → tidak menambah riwayat
-        $this->put("/admin/unit/{$unit->id}", ['lokasi_id' => $unit->lokasi_id, 'kondisi' => 'rusak', 'status' => 'perbaikan']);
+        $this->put("/admin/unit/{$unit->id}", ['kondisi' => 'rusak', 'status' => 'perbaikan']);
         $this->assertSame(1, RiwayatKondisiUnit::count());
 
         // 2) Halaman unit menampilkan panel perbaikan + riwayat; daftar unit punya tautan cepat

@@ -38,6 +38,7 @@ export default function halamanScan(cfg) {
         transaksi: null,
         pilihan: [],
         dipindai: [],
+        jumlahBarang: {},
         manual: '',
         pesan: { jenis: '', teks: '', n: 0 },
         sibuk: false,
@@ -244,6 +245,9 @@ export default function halamanScan(cfg) {
             this.transaksi = t;
             this.pilihan = [];
             this.dipindai = [];
+            this.jumlahBarang = Object.fromEntries(t.detail
+                .filter(d => d.metode === 'jumlah')
+                .map(d => [d.barang_id, d.jumlah]));
             this.tampil('ok', `Transaksi ${t.kode} (${t.peminjam}) dibuka. Scan unitnya.`);
             this.bunyi(true);
             // Mode pengembalian dibuka dari scan unit: unit itu langsung dimasukkan
@@ -274,7 +278,11 @@ export default function halamanScan(cfg) {
         // ---------------------------------------------------------------
         jumlahTerscan(barangId) { return this.dipindai.filter(u => u.barang_id === barangId).length; },
         sudahDipindai(unitId) { return this.dipindai.some(u => u.unit_id === unitId); },
-        lengkap() { return !!this.transaksi && this.transaksi.detail.every(d => this.jumlahTerscan(d.barang_id) === d.jumlah); },
+        lengkap() {
+            return !!this.transaksi && this.transaksi.detail.every(d => d.metode === 'jumlah'
+                ? Number(this.jumlahBarang[d.barang_id]) === d.jumlah
+                : this.jumlahTerscan(d.barang_id) === d.jumlah);
+        },
         bisaSimpan() {
             if (!this.transaksi || this.sibuk) return false;
             return this.mode === 'serah' ? this.lengkap() && !this.transaksi.peringatan : this.dipindai.length > 0;
@@ -290,7 +298,7 @@ export default function halamanScan(cfg) {
             this.fokus();
         },
         reset() {
-            this.transaksi = null; this.pilihan = []; this.dipindai = []; this.antrean = [];
+            this.transaksi = null; this.pilihan = []; this.dipindai = []; this.jumlahBarang = {}; this.antrean = [];
             this.terakhir = { kode: '', waktu: 0 };
             this.tampil('', '');
             this.paksaFokus();

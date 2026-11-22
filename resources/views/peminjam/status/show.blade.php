@@ -34,9 +34,8 @@
         <div class="p-6 sm:p-8">
             @if ($p->status === StatusPeminjaman::Disetujui)
                 <p class="border-l-4 border-marian-600 pl-4 text-sm text-marian-900">
-                    Ajuan <strong>disetujui</strong>. Ambil alat ke petugas mulai <strong>{{ $p->tanggal_pinjam->translatedFormat('d F Y') }}</strong>
-                    paling lambat <strong>{{ $batasAmbil->translatedFormat('d F Y') }}</strong>. Tunjukkan QR dan bawa kartu identitas asli.
-                    Lewat dari batas itu ajuan otomatis kedaluwarsa.
+                    Ajuan <strong>disetujui</strong>. Ambil alat ke petugas mulai <strong>{{ $p->tanggal_pinjam->translatedFormat('d F Y') }}</strong>.
+                    Ajuan tidak otomatis kedaluwarsa. Tunjukkan QR dan bawa kartu identitas asli.
                 </p>
             @elseif ($p->status === StatusPeminjaman::Menunggu)
                 <p class="border-l-4 border-marian-300 pl-4 text-sm text-marian-800">

@@ -34,15 +34,16 @@ class PengembalianController extends Controller
     public function store(PengembalianRequest $request, Peminjaman $peminjaman, PeminjamanService $service): RedirectResponse
     {
         $unit = $request->unitDipilih();
-        if ($unit === []) {
-            return back()->withInput()->with('error', 'Centang minimal satu unit yang dikembalikan.');
+        $jumlahBarang = $request->jumlahBarangDipilih();
+        if ($unit === [] && $jumlahBarang === []) {
+            return back()->withInput()->with('error', 'Pilih minimal satu barang yang dikembalikan.');
         }
 
         // Jam diambil dari waktu sekarang; tanggal boleh mundur bila pencatatan terlambat
         $waktu = Carbon::parse($request->validated('tanggal_kembali'))->setTimeFrom(now());
 
         try {
-            $hasil = $service->kembalikan($peminjaman, $request->user(), $unit, $waktu);
+            $hasil = $service->kembalikan($peminjaman, $request->user(), $unit, $waktu, $jumlahBarang);
         } catch (PeminjamanException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

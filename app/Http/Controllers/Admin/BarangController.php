@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BarangRequest;
 use App\Models\Barang;
 use App\Models\Kategori;
+use App\Models\Peminjaman;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -65,9 +66,25 @@ class BarangController extends Controller
     {
         $barang->load('kategori');
 
-        $unit = $barang->unit()->with('lokasi')->orderBy('kode_unit')->get();
+        $unit = $barang->menggunakanQr()
+            ? $barang->unit()->whereNotNull('kode_unit')->orderBy('kode_unit')->get()
+            : collect();
+        $ringkasanStok = $barang->unit()
+            ->selectRaw('kondisi, status, COUNT(*) as jumlah')
+            ->groupBy('kondisi', 'status')
+            ->get();
+        $riwayat = Peminjaman::query()
+            ->whereHas('peminjamanUnit.unitBarang', fn ($q) => $q->where('barang_id', $barang->id))
+            ->with([
+                'peminjam',
+                'peminjamanUnit' => fn ($q) => $q
+                    ->whereHas('unitBarang', fn ($unit) => $unit->where('barang_id', $barang->id))
+                    ->with('unitBarang'),
+            ])
+            ->orderByDesc('diserahkan_pada')
+            ->paginate(10);
 
-        return view('admin.barang.show', compact('barang', 'unit'));
+        return view('admin.barang.show', compact('barang', 'unit', 'riwayat', 'ringkasanStok'));
     }
 
     public function edit(Barang $barang): View

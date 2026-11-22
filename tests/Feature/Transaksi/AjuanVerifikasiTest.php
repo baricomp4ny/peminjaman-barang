@@ -41,7 +41,7 @@ class AjuanVerifikasiTest extends TestCase
             'nomor_identitas' => $this->peminjam->nomor_identitas,
             'email' => $this->peminjam->email,
             'no_hp' => '081234567890',
-            'unit' => 'Teknik Informatika',
+            'unit' => 'Teknologi Rekayasa Perangkat Lunak',
             'tujuan' => 'Presentasi seminar',
             'setuju_syarat' => '1',
             'surat_peminjaman' => UploadedFile::fake()->create('surat.pdf', 120, 'application/pdf'),
@@ -115,11 +115,6 @@ class AjuanVerifikasiTest extends TestCase
     public function test_validasi_barang_ajuan(): void
     {
         $this->siapkanBarang(5);
-        $lain = $this->buatBarang('LPT', 5);
-
-        // total 4 > maks 3
-        $this->ajukan(['items' => [['barang_id' => $this->barang->id, 'jumlah' => 2], ['barang_id' => $lain->id, 'jumlah' => 2]]])
-            ->assertSessionHasErrors('items');
         // barang sama dua kali
         $this->ajukan(['items' => [['barang_id' => $this->barang->id, 'jumlah' => 1], ['barang_id' => $this->barang->id, 'jumlah' => 1]]])
             ->assertSessionHasErrors('items.1.barang_id');
@@ -129,6 +124,19 @@ class AjuanVerifikasiTest extends TestCase
         $this->ajukan(['tujuan' => ''])->assertSessionHasErrors('tujuan');
 
         $this->assertSame(0, Peminjaman::count());
+    }
+
+    public function test_ajuan_tidak_memiliki_batas_maksimum_global_bila_stok_mencukupi(): void
+    {
+        $this->siapkanBarang(5);
+        $lain = $this->buatBarang('LPT', 5);
+
+        $this->ajukan(['items' => [
+            ['barang_id' => $this->barang->id, 'jumlah' => 3],
+            ['barang_id' => $lain->id, 'jumlah' => 2],
+        ]])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Peminjaman::count());
     }
 
     public function test_ajuan_ditolak_bila_stok_pada_rentang_tanggal_tidak_cukup(): void
@@ -202,12 +210,29 @@ class AjuanVerifikasiTest extends TestCase
         $this->siapkanBarang();
         $namaAsli = $this->peminjam->name;
 
-        $this->ajukan(['name' => 'Nama Lain', 'no_hp' => '089911112222', 'unit' => 'Manajemen'])->assertSessionHasNoErrors();
+        $this->ajukan(['name' => 'Nama Lain', 'no_hp' => '089911112222', 'unit' => 'Manajemen Agribisnis'])->assertSessionHasNoErrors();
 
         $this->peminjam->refresh();
         $this->assertSame($namaAsli, $this->peminjam->name);
         $this->assertSame('089911112222', $this->peminjam->no_hp);
-        $this->assertSame('Manajemen', $this->peminjam->unit);
+        $this->assertSame('Manajemen Agribisnis', $this->peminjam->unit);
+    }
+
+    public function test_form_menampilkan_17_program_studi_dan_hanya_menerima_pilihan_terdaftar(): void
+    {
+        $this->siapkanBarang();
+
+        $html = $this->get('/ajuan')->assertOk()
+            ->assertSee('Program Studi / Unit')
+            ->assertSee('Teknologi Rekayasa Perangkat Lunak (TPL)')
+            ->assertSee('Pemuliaan Tanaman dan Teknologi Benih (PTB)')
+            ->assertSee('Teknologi Produksi dan Pengembangan Masyarakat Pertanian (PPP)')
+            ->getContent();
+
+        $this->assertSame(1, preg_match('/<select id="unit"[^>]*>(.*?)<\/select>/s', $html, $pilihanUnit));
+        $this->assertSame(18, substr_count($pilihanUnit[1], '<option'));
+        $this->ajukan(['unit' => 'Teknik Informatika'])->assertSessionHasErrors('unit');
+        $this->assertSame(0, Peminjaman::count());
     }
 
     public function test_validasi_identitas_dan_jebakan_bot(): void

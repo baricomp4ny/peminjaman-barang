@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\StatusPeminjaman;
 use App\Enums\StatusUnit;
+use App\Models\Barang;
 use App\Models\Peminjaman;
 use App\Models\PeminjamanUnit;
 use App\Models\UnitBarang;
@@ -11,13 +12,12 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Data halaman Jadwal Pemakaian Alat (admin & publik).
+ * Data halaman Jadwal Pemakaian Alat admin.
  *  - perUnit  : timeline per unit. Unit yang sudah diserahkan memakai data asli; ajuan disetujui
  *               (dan menunggu, khusus admin) yang belum diambil "ditempatkan" ke unit kosong
  *               pertama dari jenisnya, hanya untuk tampilan.
  *  - perAlat  : terpakai / kapasitas per jenis alat per hari (KetersediaanService).
  *  - ringkasan: metrik minggu dari tanggal mulai.
- * Mode publik tidak menampilkan nama peminjam, kode peminjaman, maupun ajuan menunggu.
  */
 class JadwalService
 {
@@ -25,34 +25,41 @@ class JadwalService
 
     public function __construct(private KetersediaanService $ketersediaan) {}
 
-    /** @param  array{kategori_id?:?string, lokasi_id?:?string, barang_id?:?string, q?:?string}  $filter */
-    public function susun(Carbon $mulai, array $filter, bool $publik): array
+    /** @param  array{kategori_id?:?string, barang_id?:?string, q?:?string}  $filter */
+    public function susun(Carbon $mulai, array $filter): array
     {
         $mulai = $mulai->copy()->startOfDay();
         $akhir = $mulai->copy()->addDays(self::HARI - 1);
         $tanggal = collect(range(0, self::HARI - 1))->map(fn ($i) => $mulai->copy()->addDays($i));
 
-        $unit = UnitBarang::with(['barang.kategori', 'lokasi'])
-            ->when($filter['kategori_id'] ?? null, fn ($q, $id) => $q->whereHas('barang', fn ($b) => $b->where('kategori_id', $id)))
-            ->when($filter['lokasi_id'] ?? null, fn ($q, $id) => $q->where('lokasi_id', $id))
+        $barang = Barang::with('kategori')
+            ->whereHas('unit')
+            ->when($filter['kategori_id'] ?? null, fn ($q, $id) => $q->where('kategori_id', $id))
             // Dari tombol "Lihat Alat Ini dalam Matriks" di detail alat
-            ->when($filter['barang_id'] ?? null, fn ($q, $id) => $q->where('barang_id', $id))
+            ->when($filter['barang_id'] ?? null, fn ($q, $id) => $q->whereKey($id))
             ->when($filter['q'] ?? null, fn ($q, $cari) => $q->where(fn ($w) => $w
-                ->where('kode_unit', 'like', "%{$cari}%")
-                ->orWhereHas('barang', fn ($b) => $b->where('nama', 'like', "%{$cari}%")->orWhere('kode', 'like', "%{$cari}%"))))
+                ->where('nama', 'like', "%{$cari}%")
+                ->orWhere('kode', 'like', "%{$cari}%")
+                ->orWhereHas('unit', fn ($unit) => $unit->where('kode_unit', 'like', "%{$cari}%"))))
+            ->orderBy('nama')
+            ->get();
+
+        $unit = UnitBarang::with('barang.kategori')
+            ->whereNotNull('kode_unit')
+            ->whereIn('barang_id', $barang->pluck('id'))
             ->orderBy('kode_unit')
             ->get();
 
         return [
             'tanggal' => $tanggal,
-            'perUnit' => $this->perUnit($unit, $mulai, $akhir, $publik),
-            'perAlat' => $this->perAlat($unit, $tanggal),
+            'perUnit' => $this->perUnit($unit, $mulai, $akhir),
+            'perAlat' => $this->perAlat($barang, $tanggal),
             'ringkasan' => $this->ringkasan($mulai),
             'jumlahUnit' => $unit->count(),
         ];
     }
 
-    private function perUnit(Collection $unit, Carbon $mulai, Carbon $akhir, bool $publik): array
+    private function perUnit(Collection $unit, Carbon $mulai, Carbon $akhir): array
     {
         $baris = $unit->mapWithKeys(fn (UnitBarang $u) => [$u->id => [
             'unit' => $u,
@@ -67,7 +74,7 @@ class JadwalService
             ->whereHas('peminjaman', fn ($q) => $q->whereNotNull('diserahkan_pada')->whereDate('diserahkan_pada', '<=', $akhir->toDateString()))
             ->where(fn ($q) => $q->whereNull('dikembalikan_pada')->orWhereDate('dikembalikan_pada', '>=', $mulai->toDateString()))
             ->get()
-            ->each(function (PeminjamanUnit $pu) use (&$baris, $publik) {
+            ->each(function (PeminjamanUnit $pu) use (&$baris) {
                 $p = $pu->peminjaman;
                 $belumKembali = $pu->dikembalikan_pada === null;
                 $terlambat = $belumKembali && $p->tanggal_rencana_kembali->lt(today());
@@ -75,21 +82,20 @@ class JadwalService
                 // Belum kembali & terlambat: tetap dipegang peminjam sampai hari ini
                 $sampai = $belumKembali ? $p->tanggal_rencana_kembali->copy()->max(today()) : $pu->dikembalikan_pada->copy()->startOfDay();
 
-                $baris[$pu->unit_barang_id]['blok'][] = $this->blok($p, $dari, $sampai, $terlambat ? 'terlambat' : 'dipinjam', $publik);
+                $baris[$pu->unit_barang_id]['blok'][] = $this->blok($p, $dari, $sampai, $terlambat ? 'terlambat' : 'dipinjam');
             });
 
         // 2) Ajuan yang belum diambil: tempatkan ke unit kosong pertama dari jenisnya
-        $status = $publik ? [StatusPeminjaman::Disetujui] : [StatusPeminjaman::Disetujui, StatusPeminjaman::Menunggu];
         $perJenis = collect($baris)->reject(fn ($b) => $b['tidakTersedia'])->groupBy(fn ($b) => $b['unit']->barang_id, true)->map->keys();
 
         Peminjaman::with(['detail', 'peminjam'])
-            ->whereIn('status', $status)
+            ->whereIn('status', [StatusPeminjaman::Disetujui, StatusPeminjaman::Menunggu])
             ->whereDate('tanggal_pinjam', '<=', $akhir->toDateString())
             ->whereDate('tanggal_rencana_kembali', '>=', $mulai->toDateString())
             ->orderBy('tanggal_pinjam')
             ->get()
             ->sortBy(fn ($p) => $p->status === StatusPeminjaman::Disetujui ? 0 : 1) // disetujui didahulukan
-            ->each(function (Peminjaman $p) use (&$baris, $perJenis, $publik) {
+            ->each(function (Peminjaman $p) use (&$baris, $perJenis) {
                 $dari = $p->tanggal_pinjam->copy()->startOfDay();
                 $sampai = $p->tanggal_rencana_kembali->copy()->startOfDay();
                 $jenis = $p->status === StatusPeminjaman::Disetujui ? 'disetujui' : 'menunggu';
@@ -98,7 +104,7 @@ class JadwalService
                     for ($n = 0; $n < $d->jumlah; $n++) {
                         $kosong = collect($perJenis[$d->barang_id] ?? [])->first(fn ($id) => ! $this->bentrok($baris[$id]['blok'], $dari, $sampai));
                         if ($kosong) {
-                            $baris[$kosong]['blok'][] = $this->blok($p, $dari, $sampai, $jenis, $publik);
+                            $baris[$kosong]['blok'][] = $this->blok($p, $dari, $sampai, $jenis);
                         }
                     }
                 }
@@ -122,7 +128,7 @@ class JadwalService
         return collect($blok)->contains(fn ($b) => $b['dari']->lte($sampai) && $b['sampai']->gte($dari));
     }
 
-    private function blok(Peminjaman $p, Carbon $dari, Carbon $sampai, string $jenis, bool $publik): array
+    private function blok(Peminjaman $p, Carbon $dari, Carbon $sampai, string $jenis): array
     {
         $label = ['dipinjam' => 'Dipinjam', 'terlambat' => 'Terlambat', 'disetujui' => 'Dipesan', 'menunggu' => 'Menunggu verifikasi'][$jenis];
         $rentang = $dari->translatedFormat('d M').' – '.$sampai->translatedFormat('d M');
@@ -131,17 +137,16 @@ class JadwalService
             'dari' => $dari,
             'sampai' => $sampai,
             'jenis' => $jenis,
-            // Publik: tanpa identitas peminjam & kode peminjaman
-            'judul' => $publik ? $label : $p->kode_peminjaman.' · '.$p->peminjam->name,
-            'sub' => $publik ? $rentang : $label.' · '.$rentang,
-            'url' => $publik ? null : route('admin.peminjaman.show', $p),
+            'judul' => $p->kode_peminjaman.' · '.$p->peminjam->name,
+            'sub' => $label.' · '.$rentang,
+            'url' => route('admin.peminjaman.show', $p),
         ];
     }
 
     /** @return array<int, array{barang:\App\Models\Barang, hari:array<int, array{terpakai:int, kapasitas:int}>}> */
-    private function perAlat(Collection $unit, Collection $tanggal): array
+    private function perAlat(Collection $barang, Collection $tanggal): array
     {
-        $barang = $unit->pluck('barang')->unique('id')->sortBy('nama')->values();
+        $barang = $barang->sortBy('nama')->values();
         $ids = $barang->pluck('id')->all();
         $perHari = $tanggal->map(fn ($t) => $ids ? $this->ketersediaan->hitung($ids, $t, $t) : []);
 

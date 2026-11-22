@@ -18,7 +18,7 @@ class UnitBarang extends Model
 
     protected $table = 'unit_barang';
 
-    protected $fillable = ['barang_id', 'lokasi_id', 'kode_unit', 'kondisi', 'status', 'tanggal_perolehan'];
+    protected $fillable = ['barang_id', 'kode_unit', 'kondisi', 'status', 'tanggal_perolehan'];
 
     protected $casts = [
         'kondisi' => KondisiUnit::class,
@@ -35,11 +35,6 @@ class UnitBarang extends Model
     public function barang(): BelongsTo
     {
         return $this->belongsTo(Barang::class);
-    }
-
-    public function lokasi(): BelongsTo
-    {
-        return $this->belongsTo(Lokasi::class);
     }
 
     public function peminjamanUnit(): HasMany

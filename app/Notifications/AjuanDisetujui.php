@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use App\Services\BuktiPeminjamanService;
-use App\Services\PeminjamanService;
 use Illuminate\Notifications\Messages\MailMessage;
 
 class AjuanDisetujui extends NotifikasiPeminjaman
@@ -15,10 +14,8 @@ class AjuanDisetujui extends NotifikasiPeminjaman
 
     public function pesan(): string
     {
-        $batas = app(PeminjamanService::class)->batasAmbil($this->peminjaman)->translatedFormat('d F Y');
-
         return "Ajuan {$this->peminjaman->kode_peminjaman} disetujui. Ambil barang mulai "
-            .$this->peminjaman->tanggal_pinjam->translatedFormat('d F Y')." paling lambat {$batas}, lewat dari itu ajuan kedaluwarsa.";
+            .$this->peminjaman->tanggal_pinjam->translatedFormat('d F Y').'. Tidak ada batas kedaluwarsa pengambilan; hubungi petugas bila jadwal berubah.';
     }
 
     /** Lampirkan PDF bukti peminjaman di email persetujuan. */

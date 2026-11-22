@@ -24,13 +24,13 @@ class AjuanController extends Controller
         $tanggalAwal = $this->tanggalAwal($request->query('tanggal_pinjam'));
 
         return view('peminjam.ajuan.create', [
-            'barang' => Barang::orderBy('nama')->get(['id', 'nama', 'kode']),
+            'barang' => Barang::orderBy('nama')->get(['id', 'nama', 'kode', 'metode_pencatatan']),
+            'programStudi' => AjuanRequest::PROGRAM_STUDI,
             'barangDipilih' => $request->query('barang_id'),
             // Dari halaman Jadwal: tanggal kosong yang diklik (tidak boleh sebelum hari ini)
             'tanggalAwal' => $tanggalAwal,
             'tanggalKembaliAwal' => Carbon::parse($tanggalAwal)->addDay()->toDateString(),
             'maksHari' => Pengaturan::angka(Pengaturan::LAMA_PINJAM_MAKS),
-            'maksUnit' => Pengaturan::angka(Pengaturan::UNIT_MAKS_PER_AJUAN),
             'syarat' => Pengaturan::teks(Pengaturan::SYARAT_PEMINJAMAN),
             'estimasiHari' => Pengaturan::angka(Pengaturan::ESTIMASI_PENINJAUAN_HARI),
         ]);

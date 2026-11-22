@@ -3,19 +3,18 @@
 namespace App\Services;
 
 use App\Enums\KondisiUnit;
+use App\Enums\MetodePencatatan;
 use App\Enums\StatusPeminjaman;
 use App\Enums\StatusUnit;
 use App\Exceptions\PeminjamanException;
 use App\Models\Barang;
 use App\Models\Peminjaman;
 use App\Models\PeminjamanUnit;
-use App\Models\Pengaturan;
 use App\Models\UnitBarang;
 use App\Models\User;
 use App\Notifications\AjuanBaru;
 use App\Notifications\AjuanDisetujui;
 use App\Notifications\AjuanDitolak;
-use App\Notifications\AjuanKedaluwarsa;
 use App\Notifications\AjuanTerkirim;
 use App\Notifications\PengembalianDicatat;
 use App\Notifications\PengingatJatuhTempo;
@@ -180,6 +179,10 @@ class PeminjamanService
      */
     public function cekUnitUntukSerah(Peminjaman $peminjaman, UnitBarang $unit, array $unitSudahDipilih = []): void
     {
+        if (! $unit->barang->menggunakanQr()) {
+            throw new PeminjamanException("{$unit->barang->nama} dicatat berdasarkan jumlah, bukan kode QR.");
+        }
+
         if (in_array($unit->id, $unitSudahDipilih, true)) {
             throw new PeminjamanException("Unit {$unit->kode_unit} sudah dipilih.");
         }
@@ -199,7 +202,7 @@ class PeminjamanService
         }
     }
 
-    /** Pastikan hari ini masih dalam jendela pengambilan. */
+    /** Barang tidak boleh diserahkan sebelum tanggal pinjam. Tidak ada batas kedaluwarsa pengambilan. */
     public function cekJendelaSerah(Peminjaman $peminjaman, ?CarbonInterface $hariIni = null): void
     {
         $hariIni = Carbon::parse($hariIni ?? today())->startOfDay();
@@ -207,57 +210,75 @@ class PeminjamanService
         if ($hariIni->lt($peminjaman->tanggal_pinjam)) {
             throw new PeminjamanException('Barang belum bisa diambil sebelum tanggal pinjam ('.$peminjaman->tanggal_pinjam->translatedFormat('d F Y').').');
         }
-
-        if ($hariIni->gt($this->batasAmbil($peminjaman))) {
-            throw new PeminjamanException('Batas waktu pengambilan sudah lewat. Ajuan ini akan kedaluwarsa.');
-        }
-    }
-
-    /** Tanggal terakhir barang boleh diambil: min(tanggal pinjam + batas ambil, rencana kembali). */
-    public function batasAmbil(Peminjaman $peminjaman): Carbon
-    {
-        $batas = Carbon::parse($peminjaman->tanggal_pinjam)->addDays(Pengaturan::angka(Pengaturan::BATAS_AMBIL_HARI));
-
-        return $batas->min(Carbon::parse($peminjaman->tanggal_rencana_kembali));
     }
 
     /**
-     * Serahkan unit-unit (berdasarkan kode unit). Jumlah per jenis harus PAS dengan ajuan.
+     * Serahkan unit QR terpilih dan alokasikan stok jumlah. Kuantitas per jenis harus pas dengan ajuan.
      *
      * @param  array<string>  $kodeUnit
+     * @param  array<string, int>  $jumlahBarang
      */
-    public function serahkan(Peminjaman $peminjaman, User $admin, array $kodeUnit): Peminjaman
+    public function serahkan(Peminjaman $peminjaman, User $admin, array $kodeUnit, array $jumlahBarang = []): Peminjaman
     {
-        DB::transaction(function () use ($peminjaman, $kodeUnit) {
+        DB::transaction(function () use ($peminjaman, $kodeUnit, $jumlahBarang) {
             $p = $this->kunci($peminjaman, [StatusPeminjaman::Disetujui]);
             $this->cekJendelaSerah($p);
 
             $kodeUnit = array_values(array_unique(array_map(fn ($k) => strtoupper(trim($k)), $kodeUnit)));
-            $unit = UnitBarang::with('barang')->whereIn('kode_unit', $kodeUnit)->lockForUpdate()->get()->keyBy('kode_unit');
+            $unitQr = UnitBarang::with('barang')->whereIn('kode_unit', $kodeUnit)->lockForUpdate()->get()->keyBy('kode_unit');
 
-            $tidakDikenal = array_diff($kodeUnit, $unit->keys()->all());
+            $tidakDikenal = array_diff($kodeUnit, $unitQr->keys()->all());
             if ($tidakDikenal !== []) {
                 throw new PeminjamanException('Kode unit tidak dikenal: '.implode(', ', $tidakDikenal).'.');
+            }
+
+            foreach ($jumlahBarang as $barangId => $jumlah) {
+                $detail = $p->detail->firstWhere('barang_id', $barangId);
+                if (! $detail || $detail->barang->metode_pencatatan !== MetodePencatatan::Jumlah) {
+                    throw new PeminjamanException('Jumlah yang diserahkan memuat jenis barang yang tidak sesuai dengan ajuan.');
+                }
             }
 
             // Validasi tiap unit: jenis sesuai ajuan, tersedia, tidak melebihi jumlah
             $dipilih = [];
             foreach ($kodeUnit as $kode) {
-                $this->cekUnitUntukSerah($p, $unit[$kode], $dipilih);
-                $dipilih[] = $unit[$kode]->id;
+                $this->cekUnitUntukSerah($p, $unitQr[$kode], $dipilih);
+                $dipilih[] = $unitQr[$kode]->id;
             }
 
-            // Harus lengkap sebelum status berubah menjadi dipinjam
-            $perJenis = $unit->countBy('barang_id');
+            $unitTerpilih = $unitQr->values();
+            $perJenis = $unitQr->countBy('barang_id');
             foreach ($p->detail as $d) {
                 $ada = $perJenis[$d->barang_id] ?? 0;
-                if ($ada !== $d->jumlah) {
-                    throw new PeminjamanException("Unit {$d->barang->nama} belum lengkap: {$ada} dari {$d->jumlah}.");
+                if ($d->barang->metode_pencatatan === MetodePencatatan::Qr) {
+                    if ($ada !== $d->jumlah) {
+                        throw new PeminjamanException("Unit {$d->barang->nama} belum lengkap: {$ada} dari {$d->jumlah}.");
+                    }
+
+                    continue;
                 }
+
+                $jumlah = (int) ($jumlahBarang[$d->barang_id] ?? 0);
+                if ($jumlah !== $d->jumlah) {
+                    throw new PeminjamanException("Jumlah {$d->barang->nama} belum lengkap: {$jumlah} dari {$d->jumlah}.");
+                }
+
+                $stok = UnitBarang::where('barang_id', $d->barang_id)
+                    ->whereNull('kode_unit')
+                    ->where('kondisi', KondisiUnit::Baik)
+                    ->where('status', StatusUnit::Tersedia)
+                    ->orderBy('id')
+                    ->limit($d->jumlah)
+                    ->lockForUpdate()
+                    ->get();
+                if ($stok->count() !== $d->jumlah) {
+                    throw new PeminjamanException("Stok {$d->barang->nama} tidak cukup untuk diserahkan.");
+                }
+                $unitTerpilih = $unitTerpilih->concat($stok);
             }
 
             $waktu = now();
-            foreach ($unit as $u) {
+            foreach ($unitTerpilih as $u) {
                 PeminjamanUnit::create([
                     'peminjaman_id' => $p->id,
                     'unit_barang_id' => $u->id,
@@ -277,9 +298,10 @@ class PeminjamanService
 
     /**
      * @param  array<int, array{kondisi:string, catatan?:?string}>  $unit  unit_barang_id => data
+     * @param  array<string, array{jumlah:int, kondisi:string, catatan?:?string}>  $jumlahBarang
      * @return Collection<int, PeminjamanUnit> baris yang baru dikembalikan
      */
-    public function kembalikan(Peminjaman $peminjaman, User $admin, array $unit, ?CarbonInterface $waktuKembali = null): Collection
+    public function kembalikan(Peminjaman $peminjaman, User $admin, array $unit, ?CarbonInterface $waktuKembali = null, array $jumlahBarang = []): Collection
     {
         $waktuKembali = $waktuKembali ? Carbon::parse($waktuKembali) : now();
 
@@ -287,30 +309,67 @@ class PeminjamanService
             throw new PeminjamanException('Tanggal kembali tidak boleh di masa depan.');
         }
 
-        if ($unit === []) {
+        if ($unit === [] && collect($jumlahBarang)->every(fn ($data) => (int) ($data['jumlah'] ?? 0) === 0)) {
             throw new PeminjamanException('Pilih minimal satu unit yang dikembalikan.');
         }
 
-        $dikembalikan = DB::transaction(function () use ($peminjaman, $admin, $unit, $waktuKembali) {
+        $dikembalikan = DB::transaction(function () use ($peminjaman, $admin, $unit, $waktuKembali, $jumlahBarang) {
             $p = $this->kunci($peminjaman, [StatusPeminjaman::Dipinjam]);
 
             if ($waktuKembali->copy()->startOfDay()->lt(Carbon::parse($p->diserahkan_pada)->startOfDay())) {
                 throw new PeminjamanException('Tanggal kembali tidak boleh sebelum tanggal serah-terima.');
             }
 
-            $baris = PeminjamanUnit::with('unitBarang')
+            $baris = PeminjamanUnit::with('unitBarang.barang')
                 ->where('peminjaman_id', $p->id)
-                ->whereIn('unit_barang_id', array_keys($unit))
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('unit_barang_id');
 
+            foreach ($unit as $unitId => $_data) {
+                $row = $baris[$unitId] ?? null;
+                if (! $row || $row->unitBarang->barang->metode_pencatatan !== MetodePencatatan::Qr) {
+                    throw new PeminjamanException('Stok tanpa QR harus dikembalikan berdasarkan jumlah.');
+                }
+            }
+
+            $pilihan = $unit;
+            foreach ($jumlahBarang as $barangId => $data) {
+                $jumlah = (int) ($data['jumlah'] ?? 0);
+                $detail = $p->detail->firstWhere('barang_id', $barangId);
+                if (! $detail || $detail->barang->metode_pencatatan !== MetodePencatatan::Jumlah) {
+                    throw new PeminjamanException('Jenis barang untuk pengembalian jumlah tidak sesuai dengan peminjaman.');
+                }
+                if ($jumlah === 0) {
+                    continue;
+                }
+
+                $tersedia = $baris->filter(fn (PeminjamanUnit $row) => $row->unitBarang->barang_id === $barangId && $row->dikembalikan_pada === null)
+                    ->take($jumlah);
+                if ($tersedia->count() !== $jumlah) {
+                    throw new PeminjamanException("Jumlah pengembalian {$detail->barang->nama} melebihi stok yang belum kembali.");
+                }
+
+                foreach ($tersedia as $row) {
+                    $pilihan[$row->unit_barang_id] = [
+                        'kondisi' => $data['kondisi'],
+                        'catatan' => $data['catatan'] ?? null,
+                    ];
+                }
+            }
+
             $hasil = collect();
 
-            foreach ($unit as $unitId => $data) {
+            foreach ($pilihan as $unitId => $data) {
                 $row = $baris[$unitId] ?? null;
                 if (! $row) {
                     throw new PeminjamanException('Ada unit yang bukan bagian dari peminjaman ini.');
+                }
+                if ($row->unitBarang->barang->metode_pencatatan === MetodePencatatan::Jumlah) {
+                    $jumlahTerpilih = (int) ($jumlahBarang[$row->unitBarang->barang_id]['jumlah'] ?? 0);
+                    if ($jumlahTerpilih < 1) {
+                        throw new PeminjamanException('Stok tanpa QR harus dikembalikan berdasarkan jumlah.');
+                    }
                 }
                 if ($row->dikembalikan_pada) {
                     throw new PeminjamanException("Unit {$row->unitBarang->kode_unit} sudah dikembalikan sebelumnya.");
@@ -342,41 +401,6 @@ class PeminjamanService
         $peminjaman->peminjam->notify(new PengembalianDicatat($peminjaman, $dikembalikan));
 
         return $dikembalikan;
-    }
-
-    // ------------------------------------------------------------------
-    // 6. Proses terjadwal
-    // ------------------------------------------------------------------
-
-    /** Ajuan disetujui yang tidak diambil sampai lewat batas → kedaluwarsa. Mengembalikan jumlah yang diproses. */
-    public function prosesKedaluwarsa(?CarbonInterface $hariIni = null): int
-    {
-        $hariIni = Carbon::parse($hariIni ?? today())->startOfDay();
-        $jumlah = 0;
-
-        Peminjaman::with(['peminjam', 'detail'])
-            ->where('status', StatusPeminjaman::Disetujui)
-            ->orderBy('id')
-            ->get()
-            ->filter(fn (Peminjaman $p) => $hariIni->gt($this->batasAmbil($p)))
-            ->each(function (Peminjaman $p) use (&$jumlah) {
-                $berubah = DB::transaction(function () use ($p) {
-                    $kunci = Peminjaman::whereKey($p->id)->lockForUpdate()->first();
-                    if ($kunci->status !== StatusPeminjaman::Disetujui) {
-                        return false; // sudah diambil/dibatalkan di sela proses
-                    }
-                    $kunci->update(['status' => StatusPeminjaman::Kedaluwarsa]);
-
-                    return true;
-                });
-
-                if ($berubah) {
-                    $jumlah++;
-                    $p->peminjam->notify(new AjuanKedaluwarsa($p->refresh()));
-                }
-            });
-
-        return $jumlah;
     }
 
     /**

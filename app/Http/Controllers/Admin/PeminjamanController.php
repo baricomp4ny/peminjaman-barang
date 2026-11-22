@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Peminjaman yang sudah disetujui (siap diambil) dan yang sedang dipinjam. */
 class PeminjamanController extends Controller
 {
-    public function index(Request $request, PeminjamanService $service): View
+    public function index(Request $request): View
     {
         $tab = in_array($request->tab, ['disetujui', 'dipinjam', 'terlambat'], true) ? $request->tab : 'disetujui';
 
@@ -44,7 +44,6 @@ class PeminjamanController extends Controller
                 'dipinjam' => Peminjaman::where('status', StatusPeminjaman::Dipinjam)->count(),
                 'terlambat' => Peminjaman::terlambat()->count(),
             ],
-            'service' => $service,
         ]);
     }
 
@@ -61,7 +60,6 @@ class PeminjamanController extends Controller
         return view('admin.peminjaman.show', [
             'peminjaman' => $peminjaman,
             'stok' => $stok,
-            'batasAmbil' => $service->batasAmbil($peminjaman),
             'punyaTerlambat' => $service->punyaPinjamanTerlambat($peminjaman->peminjam),
             // Panel verifikasi: riwayat keterlambatan & penangguhan peminjam
             'jumlahTerlambat' => User::whereKey($peminjaman->user_id)->withJumlahTerlambat()->value('jumlah_terlambat') ?? 0,
@@ -98,8 +96,10 @@ class PeminjamanController extends Controller
         $peminjaman->load(['peminjam', 'detail.barang']);
 
         // Unit yang bisa dipilih: jenis sesuai ajuan, kondisi baik, status tersedia
-        $unit = UnitBarang::with(['barang', 'lokasi'])
-            ->whereIn('barang_id', $peminjaman->detail->pluck('barang_id'))
+        $barangQr = $peminjaman->detail->filter(fn ($detail) => $detail->barang->menggunakanQr())->pluck('barang_id');
+        $unit = UnitBarang::with('barang')
+            ->whereIn('barang_id', $barangQr)
+            ->whereNotNull('kode_unit')
             ->where('kondisi', KondisiUnit::Baik)
             ->where('status', StatusUnit::Tersedia)
             ->orderBy('kode_unit')
@@ -119,7 +119,12 @@ class PeminjamanController extends Controller
     public function serahkan(SerahTerimaRequest $request, Peminjaman $peminjaman, PeminjamanService $service): RedirectResponse
     {
         try {
-            $service->serahkan($peminjaman, $request->user(), $request->validated('kode_unit'));
+            $service->serahkan(
+                $peminjaman,
+                $request->user(),
+                $request->validated('kode_unit', []),
+                $request->validated('jumlah_barang', []),
+            );
         } catch (PeminjamanException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

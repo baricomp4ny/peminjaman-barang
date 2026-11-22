@@ -26,12 +26,25 @@
                 <div>
                     <x-input-label for="kode" value="Kode Barang *" />
                     <x-text-input id="kode" name="kode" class="mt-1 block w-full font-mono uppercase" :value="old('kode', $barang->kode)"
-                                  required maxlength="5" placeholder="PRJ" :readonly="$kodeTerkunci" />
+                                  required maxlength="5" placeholder="AUT" :readonly="$kodeTerkunci" />
                     <p class="mt-1 text-xs text-marian-500">
-                        {{ $kodeTerkunci ? 'Terkunci karena sudah ada unit.' : '2–5 huruf. Dipakai untuk kode unit, misal PRJ-001.' }}
+                        {{ $kodeTerkunci ? 'Terkunci karena sudah ada stok.' : '2–5 huruf/angka. Untuk QR menjadi awalan kode unit.' }}
                     </p>
                     <x-input-error :messages="$errors->get('kode')" class="mt-2" />
                 </div>
+            </div>
+
+            <div>
+                <x-input-label for="metode_pencatatan" value="Metode Pencatatan *" />
+                <x-select id="metode_pencatatan" name="metode_pencatatan" class="mt-1 block w-full" required :disabled="$kodeTerkunci">
+                    @foreach (\App\Enums\MetodePencatatan::cases() as $metode)
+                        <option value="{{ $metode->value }}" @selected(old('metode_pencatatan', $barang->metode_pencatatan?->value ?? 'qr') === $metode->value)>{{ $metode->label() }}</option>
+                    @endforeach
+                </x-select>
+                @if ($kodeTerkunci)
+                    <input type="hidden" name="metode_pencatatan" value="{{ $barang->metode_pencatatan->value }}">
+                @endif
+                <x-input-error :messages="$errors->get('metode_pencatatan')" class="mt-2" />
             </div>
 
             <div>

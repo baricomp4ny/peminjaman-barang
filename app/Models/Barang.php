@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\MetodePencatatan;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,16 @@ class Barang extends Model
 
     protected $table = 'barang';
 
-    protected $fillable = ['kategori_id', 'kode', 'nama', 'deskripsi', 'foto'];
+    protected $fillable = ['kategori_id', 'kode', 'metode_pencatatan', 'nama', 'deskripsi', 'foto'];
+
+    protected $casts = [
+        'metode_pencatatan' => MetodePencatatan::class,
+    ];
+
+    public function menggunakanQr(): bool
+    {
+        return $this->metode_pencatatan === MetodePencatatan::Qr;
+    }
 
     public function kategori(): BelongsTo
     {

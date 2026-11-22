@@ -26,8 +26,9 @@
                         <th class="w-8 px-4 py-3"><input type="checkbox" class="rounded border-marian-300 text-marian-800" aria-label="Pilih semua di halaman ini" :checked="semuaDipilih" :indeterminate="sebagianDipilih" @change="pilihSemua($event.target.checked)"></th>
                         <th class="px-4 py-3">Barang</th>
                         <th class="px-4 py-3">Kode</th>
+                        <th class="px-4 py-3">Metode</th>
                         <th class="px-4 py-3">Kategori</th>
-                        <th class="px-4 py-3">Unit (tersedia / total)</th>
+                        <th class="px-4 py-3">Stok (tersedia / total)</th>
                         <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -46,6 +47,7 @@
                                 </div>
                             </td>
                             <td class="px-4 py-3 font-mono">{{ $b->kode }}</td>
+                            <td class="px-4 py-3">{{ $b->metode_pencatatan->label() }}</td>
                             <td class="px-4 py-3">{{ $b->kategori->nama }}</td>
                             <td class="px-4 py-3">{{ $b->unit_tersedia_count }} / {{ $b->unit_count }}</td>
                             <td class="space-x-3 whitespace-nowrap px-4 py-3 text-right">
@@ -55,7 +57,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-4 py-8 text-center text-marian-500">Belum ada jenis barang{{ request()->hasAny(['q', 'kategori_id']) ? ' yang cocok dengan filter' : '' }}.</td></tr>
+                        <tr><td colspan="7" class="px-4 py-8 text-center text-marian-500">Belum ada jenis barang{{ request()->hasAny(['q', 'kategori_id']) ? ' yang cocok dengan filter' : '' }}.</td></tr>
                     @endforelse
                 </tbody>
             </table>

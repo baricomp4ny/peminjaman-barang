@@ -40,7 +40,7 @@
     </div>
 
     <div class="mt-6 grid items-start gap-6 lg:[grid-template-columns:minmax(0,1fr)_20rem]"
-         x-data="formAjuan(@js($barisAwal), @js(old('tanggal_pinjam', $tanggalAwal)), @js(old('tanggal_rencana_kembali', $tanggalKembaliAwal)), {{ $maksUnit }}, @js($namaBarang))"
+         x-data="formAjuan(@js($barisAwal), @js(old('tanggal_pinjam', $tanggalAwal)), @js(old('tanggal_rencana_kembali', $tanggalKembaliAwal)), @js($namaBarang))"
          x-init="cekStok()">
 
         <form method="POST" action="{{ route('peminjam.ajuan.store') }}" enctype="multipart/form-data" class="space-y-6 rounded-5xl bg-white p-5 shadow-lembut ring-1 ring-marian-100 sm:p-8">
@@ -75,7 +75,12 @@
                     </div>
                     <div class="col-span-full">
                         <x-input-label for="unit" value="Program Studi / Unit" />
-                        <x-text-input id="unit" name="unit" class="mt-1 block w-full" :value="old('unit')" maxlength="100" placeholder="Mis. Teknologi Industri Benih" />
+                        <select id="unit" name="unit" class="mt-1 block w-full rounded-xl border-marian-200 bg-white text-marian-950 shadow-sm focus:border-marian-500 focus:ring-marian-500">
+                            <option value="">— Pilih Program Studi / Unit —</option>
+                            @foreach ($programStudi as $nama => $singkatan)
+                                <option value="{{ $nama }}" @selected(old('unit') === $nama)>{{ $nama }} ({{ $singkatan }})</option>
+                            @endforeach
+                        </select>
                         <x-input-error :messages="$errors->get('unit')" class="mt-2" />
                     </div>
                 </div>
@@ -115,7 +120,7 @@
                 <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">3</span> Alat yang Dipinjam
                 </legend>
-                <p class="mt-2 text-xs text-marian-500">Maksimal {{ $maksUnit }} unit per ajuan. Sisa unit dihitung untuk rentang tanggal di atas.</p>
+                <p class="mt-2 text-xs text-marian-500">Tidak ada batas jumlah per ajuan; jumlah yang dapat diminta mengikuti stok tersedia pada rentang tanggal di atas.</p>
 
                 <div class="mt-3 space-y-3">
                     <template x-for="(baris, i) in items" :key="i">
@@ -226,7 +231,7 @@
                     <div class="flex justify-between gap-3"><dt class="text-marian-200">Lama pinjam</dt><dd class="font-bold" x-text="lama() !== null ? lama() + ' hari' : '—'"></dd></div>
                     <div class="flex justify-between gap-3">
                         <dt class="text-marian-200">Total unit</dt>
-                        <dd class="font-bold" :class="total() > maksUnit && 'rounded-full bg-white px-2 text-red-600'" x-text="total() + ' / ' + maksUnit"></dd>
+                        <dd class="font-bold" x-text="total() + ' unit'"></dd>
                     </div>
                 </dl>
                 <ul class="mt-4 space-y-1.5 border-t border-white/15 pt-4 text-sm">
@@ -248,9 +253,9 @@
 
     <script>
         // Komponen Alpine untuk baris alat dinamis + cek sisa unit ke server
-        function formAjuan(items, mulai, selesai, maksUnit, nama) {
+        function formAjuan(items, mulai, selesai, nama) {
             return {
-                items, mulai, selesai, maksUnit, nama, stok: {},
+                items, mulai, selesai, nama, stok: {},
                 tambah() { this.items.push({ barang_id: '', jumlah: 1 }); },
                 hapus(i) { this.items.splice(i, 1); this.cekStok(); },
                 total() { return this.items.reduce((t, b) => t + (parseInt(b.jumlah) || 0), 0); },

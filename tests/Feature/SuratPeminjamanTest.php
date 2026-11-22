@@ -104,7 +104,7 @@ class SuratPeminjamanTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $data = [
-            'lama_pinjam_maks' => 7, 'unit_maks_per_ajuan' => 3, 'lama_penangguhan_hari' => 7, 'batas_ambil_hari' => 1,
+            'lama_pinjam_maks' => 7, 'lama_penangguhan_hari' => 7,
             'estimasi_peninjauan_hari' => 5, 'syarat_peminjaman' => 'Gunakan alat dengan hati-hati.',
         ];
 

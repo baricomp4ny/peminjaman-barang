@@ -73,7 +73,7 @@ class PersetujuanAjuanTest extends TestCase
         $this->setujui($p)->assertSessionHas('error');
 
         // Tambah satu unit → persetujuan bisa dilakukan
-        UnitBarang::create(['barang_id' => $prj->id, 'lokasi_id' => UnitBarang::value('lokasi_id'), 'kode_unit' => 'PRJ-002']);
+        UnitBarang::create(['barang_id' => $prj->id, 'kode_unit' => 'PRJ-002']);
         $this->setujui($p)->assertSessionHas('success');
     }
 

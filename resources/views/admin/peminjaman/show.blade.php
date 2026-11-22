@@ -99,8 +99,8 @@
                 </div>
             @elseif ($p->status === StatusPeminjaman::Disetujui)
                 <div class="rounded-lg bg-indigo-50 p-5 text-sm text-indigo-800 shadow-lembut ring-1 ring-marian-100">
-                    Siap diambil mulai <strong>{{ $p->tanggal_pinjam->translatedFormat('d M Y') }}</strong>
-                    sampai <strong>{{ $batasAmbil->translatedFormat('d M Y') }}</strong>. Setelah itu otomatis kedaluwarsa.
+                    Siap diambil mulai <strong>{{ $p->tanggal_pinjam->translatedFormat('d M Y') }}</strong>.
+                    Ajuan tidak otomatis kedaluwarsa bila belum diambil.
                 </div>
             @elseif ($p->isTerlambat())
                 <div class="rounded-lg bg-red-50 p-5 text-sm text-red-800 shadow-lembut ring-1 ring-marian-100">

@@ -2,7 +2,6 @@
     // Navbar publik untuk peminjam (tanpa login)
     $menu = [
         ['label' => 'Katalog Alat', 'route' => 'peminjam.katalog.index', 'aktif' => 'peminjam.katalog.*'],
-        ['label' => 'Jadwal Alat', 'route' => 'peminjam.jadwal', 'aktif' => 'peminjam.jadwal'],
         ['label' => 'Ajukan Peminjaman', 'route' => 'peminjam.ajuan.create', 'aktif' => 'peminjam.ajuan.*'],
         ['label' => 'Cek Status', 'route' => 'peminjam.status.form', 'aktif' => 'peminjam.status.*'],
     ];
@@ -21,7 +20,7 @@
                     <a href="{{ route('peminjam.katalog.index') }}" class="flex min-w-0 items-center gap-2.5">
                         <x-logo-ipb />
                         <span class="min-w-0 leading-tight">
-                            <span class="block truncate text-sm font-extrabold text-marian-900">Peminjaman Alat</span>
+                            <span class="block truncate text-sm font-extrabold text-marian-900">Inventaris Alat</span>
                             <span class="block truncate text-[11px] font-medium text-marian-500">{{ config('peminjaman.mitra_singkat') }}</span>
                         </span>
                     </a>
@@ -84,7 +83,7 @@
                     <div>
                         <div class="flex items-center gap-2.5">
                             <x-logo-ipb class="bg-white/90 p-0.5" />
-                            <span class="text-base font-extrabold text-white">Peminjaman Alat</span>
+                            <span class="text-base font-extrabold text-white">Inventaris Alat</span>
                         </div>
                         <p class="mt-3 text-sm leading-relaxed text-marian-200">{{ config('peminjaman.mitra') }}</p>
                     </div>

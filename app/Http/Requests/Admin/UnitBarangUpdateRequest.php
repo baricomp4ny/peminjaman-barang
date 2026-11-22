@@ -20,7 +20,6 @@ class UnitBarangUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'lokasi_id' => ['required', 'ulid', 'exists:lokasi,id'],
             'kondisi' => ['required', Rule::enum(KondisiUnit::class)],
             // Status "dipinjam" hanya diatur oleh transaksi, tidak bisa dipilih manual
             'status' => ['required', Rule::in(array_column(StatusUnit::pilihanManual(), 'value'))],
@@ -58,7 +57,6 @@ class UnitBarangUpdateRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'lokasi_id' => 'lokasi',
             'tanggal_perolehan' => 'tanggal perolehan',
         ];
     }

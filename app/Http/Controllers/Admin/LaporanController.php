@@ -13,7 +13,7 @@ class LaporanController extends Controller
 {
     public function index(): RedirectResponse
     {
-        return redirect()->route('admin.laporan.show', 'pengembalian');
+        return redirect()->route('admin.laporan.show', 'statistik');
     }
 
     /** Tampilkan laporan di web, atau unduh sebagai PDF/Excel (?format=pdf|excel). */

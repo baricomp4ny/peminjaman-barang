@@ -132,9 +132,7 @@ class PeminjamPengaturanTest extends TestCase
 
         $this->put('/admin/pengaturan/aturan', [
             'lama_pinjam_maks' => 14,
-            'unit_maks_per_ajuan' => 5,
             'lama_penangguhan_hari' => 0,
-            'batas_ambil_hari' => 2,
             'estimasi_peninjauan_hari' => 2,
             'syarat_peminjaman' => '1. Gunakan alat dengan hati-hati.
 2. Kembalikan tepat waktu.',
@@ -151,10 +149,8 @@ class PeminjamPengaturanTest extends TestCase
     {
         $this->actingAs($this->admin)->put('/admin/pengaturan/aturan', [
             'lama_pinjam_maks' => 0,
-            'unit_maks_per_ajuan' => 'tiga',
             'lama_penangguhan_hari' => -1,
-            'batas_ambil_hari' => '',
-        ])->assertSessionHasErrors(['lama_pinjam_maks', 'unit_maks_per_ajuan', 'lama_penangguhan_hari', 'batas_ambil_hari']);
+        ])->assertSessionHasErrors(['lama_pinjam_maks', 'lama_penangguhan_hari']);
 
         // Nilai lama (default) tidak berubah
         $this->assertEquals(7, Pengaturan::angka(Pengaturan::LAMA_PINJAM_MAKS));

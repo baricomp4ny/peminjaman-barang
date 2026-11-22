@@ -29,12 +29,6 @@
                             <option value="{{ $b->id }}" @selected(request('barang_id') == $b->id)>{{ $b->nama }}</option>
                         @endforeach
                     </x-select>
-                    <x-select name="lokasi_id" class="text-sm">
-                        <option value="">Semua lokasi</option>
-                        @foreach ($lokasi as $l)
-                            <option value="{{ $l->id }}" @selected(request('lokasi_id') == $l->id)>{{ $l->nama }}</option>
-                        @endforeach
-                    </x-select>
                 @endunless
                 <x-select name="kolom" class="text-sm" aria-label="Label per baris">
                     @foreach ([3 => '3 per baris (besar)', 4 => '4 per baris', 5 => '5 per baris (kecil)'] as $n => $label)

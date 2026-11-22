@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Barang;
 use App\Models\Kategori;
-use App\Models\Lokasi;
 use App\Models\Peminjaman;
 use App\Models\UnitBarang;
 use App\Models\User;
@@ -34,7 +33,6 @@ class SemuaHalamanTest extends TestCase
         return [
             'barang' => Barang::value('id'),
             'kategori' => Kategori::value('id'),
-            'lokasi' => Lokasi::value('id'),
             'unit' => UnitBarang::value('id'),
             'peminjam' => User::peminjam()->value('id'),
             'akunAdmin' => User::admin()->value('id'),

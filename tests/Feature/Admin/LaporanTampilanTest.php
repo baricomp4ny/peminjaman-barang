@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\KondisiUnit;
+use App\Models\UnitBarang;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -41,16 +43,40 @@ class LaporanTampilanTest extends TestCase
         }
     }
 
+    public function test_menu_laporan_membuka_statistik_dan_halaman_memuat_semua_jenis_laporan(): void
+    {
+        $this->get('/admin/laporan')
+            ->assertRedirect(route('admin.laporan.show', 'statistik'));
+
+        $this->get('/admin/laporan/statistik')
+            ->assertOk()
+            ->assertSee('Statistik Pemakaian')
+            ->assertSee('Pengembalian')
+            ->assertSee('Inventaris')
+            ->assertDontSee('aria-label="Buka submenu Laporan"', false)
+            ->assertSee(route('admin.laporan.show', 'pengembalian'), false)
+            ->assertSee(route('admin.laporan.show', 'inventaris'), false)
+            ->assertSee(route('admin.laporan.show', 'keterlambatan'), false)
+            ->assertSee(route('admin.laporan.show', 'statistik'), false);
+    }
+
     public function test_angka_kartu_menghitung_kondisi_enum_dengan_benar(): void
     {
-        // Seeder: 30 unit = 27 baik, 2 rusak, 1 hilang (kondisi memakai cast Enum, bukan string)
-        $kartu = $this->get('/admin/laporan/inventaris')->assertOk()->viewData('laporan')['web']['kartu'];
-        $this->assertSame([30, 27, 2, 1], array_column($kartu, 1));
+        $unit = UnitBarang::all();
+        $this->assertInstanceOf(KondisiUnit::class, $unit->first()->kondisi);
 
-        // Pengembalian seeder: 1 unit baik (terlambat) + 1 unit rusak
+        $kartu = $this->get('/admin/laporan/inventaris')->assertOk()->viewData('laporan')['web']['kartu'];
+        $this->assertSame([
+            $unit->count(),
+            $unit->filter(fn ($u) => $u->kondisi === KondisiUnit::Baik)->count(),
+            $unit->filter(fn ($u) => $u->kondisi === KondisiUnit::Rusak)->count(),
+            $unit->filter(fn ($u) => $u->kondisi === KondisiUnit::Hilang)->count(),
+        ], array_column($kartu, 1));
+
+        // Ringkasan pengembalian mencakup tiga unit, termasuk satu yang rusak dan satu terlambat.
         $kartu = $this->get('/admin/laporan/pengembalian?dari='.today()->subMonth()->toDateString().'&sampai='.today()->toDateString())
             ->assertOk()->viewData('laporan')['web']['kartu'];
-        $this->assertSame([2, 1, 1, 1], array_column($kartu, 1));
+        $this->assertSame([3, 2, 1, 1], array_column($kartu, 1));
     }
 
     public function test_keterlambatan_berjalan_punya_tombol_whatsapp(): void

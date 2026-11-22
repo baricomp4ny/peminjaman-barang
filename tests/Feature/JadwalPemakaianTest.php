@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 use Tests\Concerns\DataPeminjaman;
 use Tests\TestCase;
 
-/** Jadwal Pemakaian Alat: timeline per unit/alat + ringkasan; versi publik tanpa identitas. */
+/** Jadwal Pemakaian Alat: timeline per unit/alat + ringkasan untuk admin. */
 class JadwalPemakaianTest extends TestCase
 {
     use DataPeminjaman, RefreshDatabase;
@@ -29,9 +29,9 @@ class JadwalPemakaianTest extends TestCase
         $this->barang = $this->buatBarang('PRJ', 3, 'Proyektor');
     }
 
-    private function susun(bool $publik, array $filter = []): array
+    private function susun(array $filter = []): array
     {
-        return app(JadwalService::class)->susun(Carbon::parse('2026-10-14'), $filter, $publik);
+        return app(JadwalService::class)->susun(Carbon::parse('2026-10-14'), $filter);
     }
 
     /** Blok milik unit dengan kode tertentu. */
@@ -52,7 +52,7 @@ class JadwalPemakaianTest extends TestCase
         $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-20', '2026-10-21', [$this->barang->id => 1]);
         $this->buatPeminjaman($this->peminjam, 'menunggu', '2026-10-20', '2026-10-21', [$this->barang->id => 1]);
 
-        $admin = $this->susun(false);
+        $admin = $this->susun();
 
         // PRJ-001: dipinjam 14–16 Okt (kolom 0–2) lalu dipesan 20–21 Okt (kolom 6–7)
         $this->assertSame([['dipinjam', 0, 2], ['disetujui', 6, 7]], array_map(fn ($b) => [$b['jenis'], $b['kolomAwal'], $b['kolomAkhir']], $this->blok($admin, 'PRJ-001')));
@@ -67,25 +67,13 @@ class JadwalPemakaianTest extends TestCase
         $this->assertNotNull($this->blok($admin, 'PRJ-001')[0]['url']);
     }
 
-    public function test_versi_publik_tanpa_identitas_dan_tanpa_ajuan_menunggu(): void
+    public function test_jadwal_tidak_dapat_diakses_dari_tampilan_peminjam(): void
     {
-        $p = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-14', '2026-10-16', [$this->barang->id => 1]);
-        $this->serahkanUnit($p, ['PRJ-001']);
-        $this->buatPeminjaman($this->peminjam, 'menunggu', '2026-10-20', '2026-10-21', [$this->barang->id => 1]);
-
-        $publik = $this->susun(true);
-        $semua = collect($publik['perUnit'])->flatMap(fn ($b) => $b['blok']);
-
-        $this->assertCount(1, $semua, 'Ajuan menunggu tidak tampil untuk publik');
-        $this->assertSame('Dipinjam', $semua[0]['judul']);
-        $this->assertNull($semua[0]['url']);
-
-        $html = $this->get('/jadwal?mulai=2026-10-14')->assertOk()->assertSee('Jadwal Pemakaian Alat')->getContent();
-        $this->assertStringNotContainsString('Rina Kartika', $html);
-        $this->assertStringNotContainsString($p->kode_peminjaman, $html);
-        $this->assertStringNotContainsString('Menunggu verifikasi', $html);
-        // Sel kosong mengarah ke form ajuan dengan alat & tanggal terisi
-        $this->assertStringContainsString('tanggal_pinjam=2026-10-17', $html);
+        $this->get('/jadwal')->assertNotFound();
+        $this->get('/')->assertOk()->assertDontSee('Jadwal Alat');
+        $this->get(route('peminjam.katalog.show', $this->barang))
+            ->assertOk()
+            ->assertDontSee('Lihat Alat Ini dalam Matriks');
     }
 
     public function test_unit_perbaikan_ditandai_tidak_tersedia_dan_tidak_menerima_pesanan(): void
@@ -93,7 +81,7 @@ class JadwalPemakaianTest extends TestCase
         UnitBarang::where('kode_unit', 'PRJ-001')->update(['kondisi' => 'rusak', 'status' => 'perbaikan']);
         $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-20', '2026-10-21', [$this->barang->id => 1]);
 
-        $data = $this->susun(false);
+        $data = $this->susun();
         $prj1 = collect($data['perUnit'])->first(fn ($b) => $b['unit']->kode_unit === 'PRJ-001');
 
         $this->assertTrue($prj1['tidakTersedia']);
@@ -107,7 +95,7 @@ class JadwalPemakaianTest extends TestCase
         $p = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-15', '2026-10-16', [$this->barang->id => 2]);
         $this->serahkanUnit($p, ['PRJ-001', 'PRJ-002'], '2026-10-15 09:00');
 
-        $data = $this->susun(false);
+        $data = $this->susun();
         $proyektor = collect($data['perAlat'])->first(fn ($b) => $b['barang']->kode === 'PRJ');
         $this->assertSame(['terpakai' => 2, 'kapasitas' => 3], $proyektor['hari'][1]); // 15 Okt
         $this->assertSame(['terpakai' => 0, 'kapasitas' => 3], $proyektor['hari'][5]); // 19 Okt
@@ -116,12 +104,14 @@ class JadwalPemakaianTest extends TestCase
         $this->assertSame(['Proyektor' => 2], $data['ringkasan']['populer']);
 
         // Filter cari hanya menyisakan unit Mikroskop
-        $this->assertSame(2, $this->susun(true, ['q' => 'Mikroskop'])['jumlahUnit']);
+        $this->assertSame(2, $this->susun(['q' => 'Mikroskop'])['jumlahUnit']);
 
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
         foreach (['tanggal', 'alat', 'minggu'] as $tab) {
-            $this->get("/jadwal?tab={$tab}")->assertOk();
+            $this->get("/admin/jadwal?tab={$tab}")->assertOk();
         }
-        $this->get('/jadwal?tab=salah')->assertSessionHasErrors('tab');
+        $this->get('/admin/jadwal?tab=salah')->assertSessionHasErrors('tab');
 
         // Tautan dari jadwal mengisi tanggal di form ajuan; tanggal lampau diganti hari ini
         $this->get('/ajuan?barang_id='.$this->barang->id.'&tanggal_pinjam=2026-10-20')->assertSee('2026-10-20')->assertSee('2026-10-21');
@@ -135,7 +125,26 @@ class JadwalPemakaianTest extends TestCase
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->get('/admin/jadwal')->assertOk()->assertSee('Jadwal Pemakaian');
         $this->get('/admin/jadwal?tab=minggu')->assertOk()->assertSee('Tingkat pemakaian');
-        $this->get('/')->assertSee('Jadwal Alat');
+        $this->get('/')->assertDontSee('Jadwal Alat');
+        $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Jadwal Alat')
+            ->assertSee(route('admin.jadwal'), false);
         $this->assertSame(0, PeminjamanUnit::count());
+    }
+
+    public function test_header_hari_dan_tanggal_sticky_di_matriks_tanggal_dan_alat(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        foreach (['tanggal', 'alat'] as $tab) {
+            $this->get("/admin/jadwal?tab={$tab}")
+                ->assertOk()
+                ->assertSee('sticky top-16 z-30', false)
+                ->assertSee('x-ref="header"', false)
+                ->assertSee('x-ref="body"', false)
+                ->assertSee('$refs.body.scrollLeft', false)
+                ->assertSee('$refs.header.scrollLeft', false);
+        }
     }
 }

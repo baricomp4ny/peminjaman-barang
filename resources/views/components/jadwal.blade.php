@@ -1,8 +1,8 @@
-@props(['data', 'mulai', 'tab', 'kategori', 'lokasi', 'publik' => false, 'rute'])
+@props(['data', 'mulai', 'tab', 'kategori', 'rute'])
 
 @php
     // Tautan yang mempertahankan filter lain
-    $tautan = fn (array $ubah) => route($rute, array_filter(array_merge(request()->only(['mulai', 'kategori_id', 'lokasi_id', 'barang_id', 'q', 'tab']), $ubah), fn ($v) => $v !== null && $v !== ''));
+    $tautan = fn (array $ubah) => route($rute, array_filter(array_merge(request()->only(['mulai', 'kategori_id', 'barang_id', 'q', 'tab']), $ubah), fn ($v) => $v !== null && $v !== ''));
     $warna = [
         'dipinjam' => 'bg-marian-800 text-white',
         'terlambat' => 'bg-red-600 text-white',
@@ -39,14 +39,6 @@
             @endforeach
         </x-select>
     </label>
-    <label class="text-sm font-semibold text-marian-900">Lokasi
-        <x-select name="lokasi_id" class="mt-1 block w-full">
-            <option value="">Semua lokasi</option>
-            @foreach ($lokasi as $l)
-                <option value="{{ $l->id }}" @selected(request('lokasi_id') === $l->id)>{{ $l->nama }}</option>
-            @endforeach
-        </x-select>
-    </label>
     <label class="text-sm font-semibold text-marian-900 [grid-column:span_2/span_2] max-sm:col-span-1">Cari
         <x-text-input name="q" class="mt-1 block w-full" :value="request('q')" placeholder="Kode unit, nama, atau kode alat…" />
     </label>
@@ -75,10 +67,8 @@
     </div>
     <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-marian-700">
         <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded border border-marian-200 bg-white"></span> Tersedia</li>
-        @unless ($publik)
-            <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-gold"></span> Menunggu verifikasi</li>
-        @endunless
-        <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-marian-300"></span> {{ $publik ? 'Dipesan' : 'Disetujui (belum diambil)' }}</li>
+        <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-gold"></span> Menunggu verifikasi</li>
+        <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-marian-300"></span> Disetujui (belum diambil)</li>
         <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-marian-800"></span> Dipinjam</li>
         <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-red-600"></span> Terlambat</li>
         <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-marian-950/15"></span> Tidak tersedia</li>
@@ -87,42 +77,38 @@
 
 @if ($tab === 'tanggal')
     {{-- ================= PER TANGGAL: baris = unit, kolom = hari ================= --}}
-    <p class="mt-2 text-right text-xs text-marian-500">{{ $data['jumlahUnit'] }} unit @if ($publik) · klik kotak kosong untuk mengajukan pada tanggal itu @endif</p>
-    <div class="mt-2 overflow-x-auto rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100">
-        <div class="min-w-max md:min-w-0">
-            {{-- Kepala tanggal --}}
-            <div class="grid {{ $kolom }} border-b border-marian-100 text-xs">
-                <div class="sticky left-0 z-20 bg-white px-3 py-3 font-bold text-marian-700">Unit</div>
-                @foreach ($data['tanggal'] as $t)
-                    <div class="border-l border-marian-50 px-1 py-2 text-center {{ $t->isWeekend() ? 'bg-marian-50/70' : '' }} {{ $t->isSameDay($hariIni) ? 'bg-marian-100 font-bold text-marian-900' : 'text-marian-600' }}">
-                        <div class="uppercase">{{ $t->translatedFormat('D') }}</div>
-                        <div class="font-semibold">{{ $t->translatedFormat('d M') }}</div>
+    <p class="mt-2 text-right text-xs text-marian-500">{{ $data['jumlahUnit'] }} unit ber-QR · stok tanpa QR tampil pada tab Per Alat</p>
+    <div x-data class="relative mt-2 rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100">
+        <div class="sticky top-16 z-30 bg-white shadow-sm">
+            <div x-ref="header" @scroll="$refs.body.scrollLeft = $event.target.scrollLeft" class="overflow-x-auto">
+                <div class="min-w-max md:min-w-0">
+                    {{-- Kepala tanggal --}}
+                    <div class="grid {{ $kolom }} border-b border-marian-100 text-xs">
+                        <div class="sticky left-0 z-40 bg-white px-3 py-3 font-bold text-marian-700">Unit</div>
+                        @foreach ($data['tanggal'] as $t)
+                            <div class="border-l border-marian-50 px-1 py-2 text-center {{ $t->isWeekend() ? 'bg-marian-50/70' : '' }} {{ $t->isSameDay($hariIni) ? 'bg-marian-100 font-bold text-marian-900' : 'text-marian-600' }}">
+                                <div class="uppercase">{{ $t->translatedFormat('D') }}</div>
+                                <div class="font-semibold">{{ $t->translatedFormat('d M') }}</div>
+                            </div>
+                        @endforeach
                     </div>
-                @endforeach
+                </div>
             </div>
-
+        </div>
+        <div x-ref="body" @scroll="$refs.header.scrollLeft = $event.target.scrollLeft" class="overflow-x-auto rounded-b-3xl">
+        <div class="min-w-max md:min-w-0">
             @forelse ($data['perUnit'] as $baris)
                 @php $u = $baris['unit']; @endphp
                 <div class="grid {{ $kolom }} border-b border-marian-50 last:border-b-0">
                     <div class="sticky left-0 z-20 row-start-1 bg-white px-3 py-2" style="grid-column: 1;">
                         <div class="font-mono text-sm font-bold text-marian-900">{{ $u->kode_unit }}</div>
-                        <div class="truncate text-[11px] text-marian-500">{{ $u->barang->nama }} · {{ $u->lokasi->nama }}</div>
+                        <div class="truncate text-[11px] text-marian-500">{{ $u->barang->nama }}{{ $u->kode_unit ? ' · '.$u->kode_unit : ' · stok jumlah' }}</div>
                     </div>
 
-                    {{-- Sel latar per hari (kosong = bisa diajukan di versi publik) --}}
+                    {{-- Sel latar per hari --}}
                     @foreach ($data['tanggal'] as $i => $t)
-                        @php
-                            $terisi = collect($baris['blok'])->contains(fn ($b) => $i >= $b['kolomAwal'] && $i <= $b['kolomAkhir']);
-                            $bisaAjukan = $publik && ! $baris['tidakTersedia'] && ! $terisi && $t->gte($hariIni);
-                        @endphp
-                        @if ($bisaAjukan)
-                            <a href="{{ route('peminjam.ajuan.create', ['barang_id' => $u->barang_id, 'tanggal_pinjam' => $t->toDateString()]) }}"
-                               class="row-start-1 block min-h-[3.25rem] border-l border-marian-50 transition hover:bg-marian-50"
-                               style="grid-column: {{ $i + 2 }};" title="Ajukan {{ $u->barang->nama }} mulai {{ $t->translatedFormat('d M Y') }}"></a>
-                        @else
-                            <div class="row-start-1 min-h-[3.25rem] border-l border-marian-50 {{ $baris['tidakTersedia'] ? 'bg-marian-950/10' : ($t->isWeekend() ? 'bg-marian-50/40' : '') }}"
-                                 style="grid-column: {{ $i + 2 }};"></div>
-                        @endif
+                        <div class="row-start-1 min-h-[3.25rem] border-l border-marian-50 {{ $baris['tidakTersedia'] ? 'bg-marian-950/10' : ($t->isWeekend() ? 'bg-marian-50/40' : '') }}"
+                             style="grid-column: {{ $i + 2 }};"></div>
                     @endforeach
 
                     @if ($baris['tidakTersedia'])
@@ -151,20 +137,28 @@
                 <p class="p-8 text-center text-sm text-marian-500">Tidak ada unit yang cocok dengan filter.</p>
             @endforelse
         </div>
+        </div>
     </div>
 @elseif ($tab === 'alat')
     {{-- ================= PER ALAT: terpakai / kapasitas per hari ================= --}}
-    <div class="mt-4 overflow-x-auto rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100">
-        <div class="min-w-max md:min-w-0">
-            <div class="grid {{ $kolom }} border-b border-marian-100 text-xs">
-                <div class="sticky left-0 z-20 bg-white px-3 py-3 font-bold text-marian-700">Alat</div>
-                @foreach ($data['tanggal'] as $t)
-                    <div class="border-l border-marian-50 px-1 py-2 text-center {{ $t->isSameDay($hariIni) ? 'bg-marian-100 font-bold text-marian-900' : 'text-marian-600' }}">
-                        <div class="uppercase">{{ $t->translatedFormat('D') }}</div>
-                        <div class="font-semibold">{{ $t->translatedFormat('d M') }}</div>
+    <div x-data class="relative mt-4 rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100">
+        <div class="sticky top-16 z-30 bg-white shadow-sm">
+            <div x-ref="header" @scroll="$refs.body.scrollLeft = $event.target.scrollLeft" class="overflow-x-auto">
+                <div class="min-w-max md:min-w-0">
+                    <div class="grid {{ $kolom }} border-b border-marian-100 text-xs">
+                        <div class="sticky left-0 z-40 bg-white px-3 py-3 font-bold text-marian-700">Alat</div>
+                        @foreach ($data['tanggal'] as $t)
+                            <div class="border-l border-marian-50 px-1 py-2 text-center {{ $t->isSameDay($hariIni) ? 'bg-marian-100 font-bold text-marian-900' : 'text-marian-600' }}">
+                                <div class="uppercase">{{ $t->translatedFormat('D') }}</div>
+                                <div class="font-semibold">{{ $t->translatedFormat('d M') }}</div>
+                            </div>
+                        @endforeach
                     </div>
-                @endforeach
+                </div>
             </div>
+        </div>
+        <div x-ref="body" @scroll="$refs.header.scrollLeft = $event.target.scrollLeft" class="overflow-x-auto rounded-b-3xl">
+            <div class="min-w-max md:min-w-0">
             @forelse ($data['perAlat'] as $baris)
                 <div class="grid {{ $kolom }} border-b border-marian-50 last:border-b-0">
                     <div class="sticky left-0 z-20 bg-white px-3 py-2">
@@ -173,7 +167,6 @@
                     </div>
                     @foreach ($baris['hari'] as $i => $h)
                         @php
-                            $t = $data['tanggal'][$i];
                             $rasio = $h['kapasitas'] > 0 ? $h['terpakai'] / $h['kapasitas'] : null;
                             // Makin pekat = makin penuh
                             $sel = match (true) {
@@ -183,25 +176,19 @@
                                 $rasio > 0 => 'bg-marian-100 text-marian-900',
                                 default => 'bg-white text-marian-600',
                             };
-                            $bisaAjukan = $publik && $rasio !== null && $rasio < 1 && $t->gte($hariIni);
                         @endphp
-                        @if ($bisaAjukan)
-                            <a href="{{ route('peminjam.ajuan.create', ['barang_id' => $baris['barang']->id, 'tanggal_pinjam' => $t->toDateString()]) }}"
-                               class="m-1 flex items-center justify-center rounded-xl text-xs font-bold ring-1 ring-marian-100 transition hover:ring-magenta {{ $sel }}"
-                               title="Ajukan {{ $baris['barang']->nama }} mulai {{ $t->translatedFormat('d M Y') }}">{{ $h['kapasitas'] - $h['terpakai'] }} sisa</a>
-                        @else
-                            <div class="m-1 flex items-center justify-center rounded-xl text-xs font-bold ring-1 ring-marian-100 {{ $sel }}">
-                                {{ $h['kapasitas'] > 0 ? $h['terpakai'].'/'.$h['kapasitas'] : '—' }}
-                            </div>
-                        @endif
+                        <div class="m-1 flex items-center justify-center rounded-xl text-xs font-bold ring-1 ring-marian-100 {{ $sel }}">
+                            {{ $h['kapasitas'] > 0 ? $h['terpakai'].'/'.$h['kapasitas'] : '—' }}
+                        </div>
                     @endforeach
                 </div>
             @empty
                 <p class="p-8 text-center text-sm text-marian-500">Tidak ada alat yang cocok dengan filter.</p>
             @endforelse
+            </div>
         </div>
     </div>
-    <p class="mt-2 text-xs text-marian-500">{{ $publik ? 'Angka = sisa unit pada tanggal itu. Klik untuk mengajukan.' : 'Angka = unit terpakai / unit yang bisa dipinjam (ajuan menunggu tidak dihitung).' }}</p>
+    <p class="mt-2 text-xs text-marian-500">Angka = unit terpakai / unit yang bisa dipinjam (ajuan menunggu tidak dihitung).</p>
 @else
     {{-- ================= RINGKASAN MINGGUAN ================= --}}
     @php $r = $data['ringkasan']; @endphp

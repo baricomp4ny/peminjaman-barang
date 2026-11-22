@@ -148,13 +148,13 @@ class BuktiPembatalanSyaratTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/pengaturan/aturan')->assertOk()->assertSee('Syarat peminjaman');
 
         $this->put('/admin/pengaturan/aturan', [
-            'lama_pinjam_maks' => 7, 'unit_maks_per_ajuan' => 3, 'lama_penangguhan_hari' => 7, 'batas_ambil_hari' => 1, 'estimasi_peninjauan_hari' => 2,
+            'lama_pinjam_maks' => 7, 'lama_penangguhan_hari' => 7, 'estimasi_peninjauan_hari' => 2,
             'syarat_peminjaman' => '',
         ])->assertSessionHasErrors('syarat_peminjaman');
 
         $panjang = str_repeat('Syarat panjang. ', 150); // > 255 karakter: butuh kolom TEXT
         $this->put('/admin/pengaturan/aturan', [
-            'lama_pinjam_maks' => 7, 'unit_maks_per_ajuan' => 3, 'lama_penangguhan_hari' => 7, 'batas_ambil_hari' => 1, 'estimasi_peninjauan_hari' => 2,
+            'lama_pinjam_maks' => 7, 'lama_penangguhan_hari' => 7, 'estimasi_peninjauan_hari' => 2,
             'syarat_peminjaman' => $panjang,
         ])->assertSessionHasNoErrors();
         $this->assertSame(trim($panjang), Pengaturan::teks(Pengaturan::SYARAT_PEMINJAMAN));
