@@ -73,6 +73,12 @@ class BarangController extends Controller
             ->selectRaw('kondisi, status, COUNT(*) as jumlah')
             ->groupBy('kondisi', 'status')
             ->get();
+        // Riwayat penerimaan: barang yang diterima dikelompokkan per tanggal & keterangan perolehan
+        $penerimaan = $barang->unit()
+            ->selectRaw('tanggal_perolehan, keterangan_perolehan, COUNT(*) as jumlah, MIN(created_at) as dicatat')
+            ->groupBy('tanggal_perolehan', 'keterangan_perolehan')
+            ->orderByRaw('tanggal_perolehan IS NULL, tanggal_perolehan DESC')
+            ->get();
         $riwayat = Peminjaman::query()
             ->whereHas('peminjamanUnit.unitBarang', fn ($q) => $q->where('barang_id', $barang->id))
             ->with([
@@ -84,7 +90,7 @@ class BarangController extends Controller
             ->orderByDesc('diserahkan_pada')
             ->paginate(10);
 
-        return view('admin.barang.show', compact('barang', 'unit', 'riwayat', 'ringkasanStok'));
+        return view('admin.barang.show', compact('barang', 'unit', 'riwayat', 'ringkasanStok', 'penerimaan'));
     }
 
     public function edit(Barang $barang): View

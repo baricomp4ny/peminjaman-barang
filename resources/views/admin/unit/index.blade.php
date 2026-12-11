@@ -55,15 +55,18 @@
                             <td class="px-4 py-3"><x-admin.badge :value="$u->kondisi" /></td>
                             <td class="px-4 py-3"><x-admin.badge :value="$u->status" /></td>
                             <td class="px-4 py-3">{{ $u->tanggal_perolehan?->translatedFormat('d M Y') ?? '—' }}</td>
-                            <td class="space-x-3 whitespace-nowrap px-4 py-3 text-right">
-                                @if ($u->kode_unit)
-                                    <a href="{{ route('admin.unit.qr', [$u, 'unduh' => 1]) }}" class="font-medium text-marian-600 hover:text-marian-900">QR</a>
-                                @endif
-                                @if ($u->status === \App\Enums\StatusUnit::Perbaikan)
-                                    <a href="{{ route('admin.unit.edit', $u) }}#perbaikan" class="font-semibold text-marian-900 hover:underline">Perbaikan selesai</a>
-                                @endif
-                                <a href="{{ route('admin.unit.edit', $u) }}" class="font-medium text-indigo-600 hover:text-indigo-800">Ubah</a>
-                                <x-admin.hapus :action="route('admin.unit.destroy', $u)" :nama="($u->kode_unit ? 'unit '.$u->kode_unit : 'stok '.$u->barang->nama)" />
+                            <td class="whitespace-nowrap px-4 py-3 text-right">
+                                <x-admin.menu-aksi>
+                                    <x-admin.menu-aksi-item :href="route('admin.unit.edit', $u)">Ubah unit</x-admin.menu-aksi-item>
+                                    @if ($u->status === \App\Enums\StatusUnit::Perbaikan)
+                                        <x-admin.menu-aksi-item :href="route('admin.unit.edit', $u).'#perbaikan'">Perbaikan selesai</x-admin.menu-aksi-item>
+                                    @endif
+                                    @if ($u->kode_unit)
+                                        <x-admin.menu-aksi-item :href="route('admin.unit.qr', [$u, 'unduh' => 1])">Unduh QR</x-admin.menu-aksi-item>
+                                    @endif
+                                    <x-admin.menu-aksi-item :href="route('admin.barang.show', $u->barang_id)">Lihat jenis barang</x-admin.menu-aksi-item>
+                                    <x-admin.hapus :action="route('admin.unit.destroy', $u)" :nama="($u->kode_unit ? 'unit '.$u->kode_unit : 'stok '.$u->barang->nama)" class="block w-full rounded-xl px-3 py-2 text-left hover:bg-red-50" />
+                                </x-admin.menu-aksi>
                             </td>
                         </tr>
                     @empty
@@ -102,8 +105,11 @@
                             <td class="px-4 py-3">{{ $b->perbaikan_count }}</td>
                             <td class="px-4 py-3">{{ $b->hilang_count }}</td>
                             <td class="whitespace-nowrap px-4 py-3 text-right">
-                                <a href="{{ route('admin.unit.create', ['barang_id' => $b->id]) }}" class="font-medium text-marian-600 hover:underline">Tambah stok</a>
-                                <a href="{{ route('admin.barang.show', $b) }}" class="ms-3 font-medium text-indigo-600 hover:underline">Detail</a>
+                                <x-admin.menu-aksi>
+                                    <x-admin.menu-aksi-item :href="route('admin.unit.create', ['barang_id' => $b->id])">Tambah stok</x-admin.menu-aksi-item>
+                                    <x-admin.menu-aksi-item :href="route('admin.barang.show', $b)">Lihat detail &amp; penerimaan</x-admin.menu-aksi-item>
+                                    <x-admin.menu-aksi-item :href="route('admin.barang.edit', $b)">Ubah jenis barang</x-admin.menu-aksi-item>
+                                </x-admin.menu-aksi>
                             </td>
                         </tr>
                     @empty

@@ -108,7 +108,7 @@ class UnitBarangController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($unit, $data, $request, $kondisiUnit) {
-            $unit->update(collect($data)->only(['tanggal_perolehan'])->all());
+            $unit->update(collect($data)->only(['tanggal_perolehan', 'keterangan_perolehan'])->all());
             // Perubahan kondisi/status lewat service supaya tercatat di riwayat
             $kondisiUnit->catat($unit, KondisiUnit::from($data['kondisi']), StatusUnit::from($data['status']),
                 'ubah_manual', $request->user(), $data['keterangan'] ?? null);

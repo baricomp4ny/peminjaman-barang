@@ -64,6 +64,7 @@ class MasterBarangSeeder extends Seeder
                         'kondisi' => $kondisi->value,
                         'status' => $kondisi === KondisiUnit::Baik ? StatusUnit::Tersedia->value : StatusUnit::Perbaikan->value,
                         'tanggal_perolehan' => null,
+                        'keterangan_perolehan' => 'Inventarisasi 2025',
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];

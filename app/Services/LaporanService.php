@@ -154,6 +154,7 @@ class LaporanService
             'keterangan' => $u->keteranganKondisi(),
             'tahun' => $u->tanggal_perolehan?->format('Y') ?? '-',
             'tanggal' => $u->tanggal_perolehan?->format('d/m/Y') ?? '-',
+            'penerimaan' => $u->keterangan_perolehan ?? '-',
             'unit' => $u,
         ])->concat($stokJumlah->map(fn ($stok) => [
             'nama' => $stok->barang->nama,
@@ -165,6 +166,7 @@ class LaporanService
             'keterangan' => 'Stok dicatat berdasarkan jumlah',
             'tahun' => '-',
             'tanggal' => '-',
+            'penerimaan' => '-',
             'unit' => null,
             'barang' => $stok->barang,
         ]))->sortBy(fn ($r) => $r['nama'].' '.$r['kode'])->values();
@@ -176,10 +178,10 @@ class LaporanService
         $total = $qr->count() + (int) $stokJumlah->sum('jumlah');
 
         return [
-            'kolom' => ['No', 'Kode QR', 'Barang', 'Kategori', 'Jumlah', 'Kondisi', 'Status', 'Keterangan Kondisi', 'Tahun Pembelian', 'Tgl Perolehan'],
+            'kolom' => ['No', 'Kode QR', 'Barang', 'Kategori', 'Jumlah', 'Kondisi', 'Status', 'Keterangan Kondisi', 'Tahun Pembelian', 'Tgl Perolehan', 'Keterangan Penerimaan'],
             'baris' => $baris->values()->map(fn ($r, $i) => [
                 $i + 1, $r['kode'], $r['nama'], $r['kategori'], $r['jumlah'],
-                $r['kondisi'], $r['status'], $r['keterangan'], $r['tahun'], $r['tanggal'],
+                $r['kondisi'], $r['status'], $r['keterangan'], $r['tahun'], $r['tanggal'], $r['penerimaan'],
             ])->all(),
             'ringkasan' => array_merge(
                 ['Total unit' => $total],

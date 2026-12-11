@@ -15,7 +15,7 @@ class KodeUnitService
     /**
      * Buat $jumlah unit baru untuk satu jenis barang.
      *
-     * @param  array{kondisi:string, tanggal_perolehan:?string}  $data
+     * @param  array{kondisi:string, tanggal_perolehan:?string, keterangan_perolehan?:?string}  $data
      * @return Collection<int, UnitBarang>
      */
     public function buatUnit(Barang $barang, array $data, int $jumlah): Collection
@@ -39,6 +39,7 @@ class KodeUnitService
                     // Unit rusak/hilang tidak boleh berstatus tersedia
                     'status' => KondisiUnit::from($data['kondisi'])->statusUnit(),
                     'tanggal_perolehan' => $data['tanggal_perolehan'] ?? null,
+                    'keterangan_perolehan' => $data['keterangan_perolehan'] ?? null,
                 ]));
             }
 

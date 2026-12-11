@@ -77,6 +77,13 @@
                               :value="old('tanggal_perolehan', $unit->tanggal_perolehan?->toDateString())" />
                 <x-input-error :messages="$errors->get('tanggal_perolehan')" class="mt-2" />
             </div>
+            <div>
+                <x-input-label for="keterangan_perolehan" value="Keterangan Penerimaan" />
+                <x-text-input id="keterangan_perolehan" name="keterangan_perolehan" maxlength="150" class="mt-1 block w-full"
+                              placeholder="Mis. Pengadaan BOPTN 2026 / hibah dari Dept. AGH" :value="old('keterangan_perolehan', $unit->keterangan_perolehan)" />
+                <p class="mt-1 text-xs text-marian-500">Sumber atau catatan barang yang diterima; tampil di Riwayat Penerimaan jenis barang.</p>
+                <x-input-error :messages="$errors->get('keterangan_perolehan')" class="mt-2" />
+            </div>
 
             <div class="flex items-center gap-3">
                 <x-primary-button :disabled="$dipinjam" class="disabled:opacity-50">Simpan</x-primary-button>

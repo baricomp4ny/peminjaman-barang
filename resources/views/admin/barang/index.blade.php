@@ -47,13 +47,20 @@
                                 </div>
                             </td>
                             <td class="px-4 py-3 font-mono">{{ $b->kode }}</td>
-                            <td class="px-4 py-3">{{ $b->metode_pencatatan->label() }}</td>
+                            <td class="px-4 py-3">{{ $b->metode_pencatatan->label() }}@if ($b->hanya_di_lab)<span class="mt-0.5 block text-xs font-semibold text-marian-500">Hanya di lab</span>@endif</td>
                             <td class="px-4 py-3">{{ $b->kategori->nama }}</td>
                             <td class="px-4 py-3">{{ $b->unit_tersedia_count }} / {{ $b->unit_count }}</td>
-                            <td class="space-x-3 whitespace-nowrap px-4 py-3 text-right">
-                                <a href="{{ route('admin.barang.show', $b) }}" class="font-medium text-marian-600 hover:text-marian-900">Detail</a>
-                                <a href="{{ route('admin.barang.edit', $b) }}" class="font-medium text-indigo-600 hover:text-indigo-800">Ubah</a>
-                                <x-admin.hapus :action="route('admin.barang.destroy', $b)" :nama="'jenis barang '.$b->nama" />
+                            <td class="whitespace-nowrap px-4 py-3 text-right">
+                                <x-admin.menu-aksi>
+                                    <x-admin.menu-aksi-item :href="route('admin.barang.show', $b)">Lihat detail</x-admin.menu-aksi-item>
+                                    <x-admin.menu-aksi-item :href="route('admin.barang.edit', $b)">Ubah jenis barang</x-admin.menu-aksi-item>
+                                    <x-admin.menu-aksi-item :href="route('admin.unit.create', ['barang_id' => $b->id])">{{ $b->menggunakanQr() ? 'Tambah unit' : 'Tambah stok' }}</x-admin.menu-aksi-item>
+                                    @if ($b->menggunakanQr())
+                                        <x-admin.menu-aksi-item :href="route('admin.unit.label', ['barang_id' => $b->id])" target="_blank">Cetak label QR</x-admin.menu-aksi-item>
+                                    @endif
+                                    <x-admin.menu-aksi-item :href="route('admin.jadwal', ['barang_id' => $b->id])">Lihat jadwal</x-admin.menu-aksi-item>
+                                    <x-admin.hapus :action="route('admin.barang.destroy', $b)" :nama="'jenis barang '.$b->nama" class="block w-full rounded-xl px-3 py-2 text-left hover:bg-red-50" />
+                                </x-admin.menu-aksi>
                             </td>
                         </tr>
                     @empty

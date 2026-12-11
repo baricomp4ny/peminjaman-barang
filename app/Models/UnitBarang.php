@@ -18,7 +18,7 @@ class UnitBarang extends Model
 
     protected $table = 'unit_barang';
 
-    protected $fillable = ['barang_id', 'kode_unit', 'kondisi', 'status', 'tanggal_perolehan'];
+    protected $fillable = ['barang_id', 'kode_unit', 'kondisi', 'status', 'tanggal_perolehan', 'keterangan_perolehan'];
 
     protected $casts = [
         'kondisi' => KondisiUnit::class,

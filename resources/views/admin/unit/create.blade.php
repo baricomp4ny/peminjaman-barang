@@ -23,8 +23,9 @@
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <x-input-label for="jumlah" value="Jumlah Unit * (1–50)" />
-                    <x-text-input id="jumlah" type="number" name="jumlah" min="1" max="50" class="mt-1 block w-full" x-model.number="jumlah" required />
+                    <x-input-label for="jumlah" value="Jumlah Unit *" />
+                    <x-text-input id="jumlah" type="number" name="jumlah" min="1" x-bind:max="mode[barang] === 'jumlah' ? 1000 : 50" class="mt-1 block w-full" x-model.number="jumlah" required />
+                    <p class="mt-1 text-xs text-marian-500" x-text="mode[barang] === 'jumlah' ? 'Maksimal 1.000 per sekali simpan.' : 'Maksimal 50 unit ber-QR per sekali simpan.'"></p>
                     <x-input-error :messages="$errors->get('jumlah')" class="mt-2" />
                 </div>
                 <div x-show="mode[barang] === 'qr'">
@@ -55,6 +56,13 @@
                 <x-input-label for="tanggal_perolehan" value="Tanggal Perolehan" />
                 <x-text-input id="tanggal_perolehan" type="date" name="tanggal_perolehan" max="{{ now()->toDateString() }}" class="mt-1 block w-full sm:w-1/2" :value="old('tanggal_perolehan')" />
                 <x-input-error :messages="$errors->get('tanggal_perolehan')" class="mt-2" />
+            </div>
+            <div>
+                <x-input-label for="keterangan_perolehan" value="Keterangan Penerimaan" />
+                <x-text-input id="keterangan_perolehan" name="keterangan_perolehan" maxlength="150" class="mt-1 block w-full"
+                              placeholder="Mis. Pengadaan BOPTN 2026 / hibah dari Dept. AGH" :value="old('keterangan_perolehan')" />
+                <p class="mt-1 text-xs text-marian-500">Sumber atau catatan barang yang diterima; tampil di Riwayat Penerimaan jenis barang.</p>
+                <x-input-error :messages="$errors->get('keterangan_perolehan')" class="mt-2" />
             </div>
 
             <div class="flex items-center gap-3">
