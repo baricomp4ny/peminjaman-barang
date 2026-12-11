@@ -120,6 +120,16 @@ class Sprint7FormAturanTest extends TestCase
         $this->assertFalse($this->barang->refresh()->hanya_di_lab);
     }
 
+    public function test_jadwal_admin_menampilkan_jam_pinjam_dan_kembali(): void
+    {
+        $peminjam = User::factory()->create(['role' => 'peminjam', 'password' => null]);
+        $this->buatPeminjaman($peminjam, StatusPeminjaman::Disetujui, '2026-10-16', '2026-10-17', [$this->barang->id => 1],
+            ['jam_pinjam' => '09:30', 'jam_rencana_kembali' => '14:00']);
+
+        $this->actingAs($this->admin())->get(route('admin.jadwal', ['mulai' => '2026-10-15']))->assertOk()
+            ->assertSee('16 Okt 09:30 – 17 Okt 14:00');
+    }
+
     // ---------- Tidak diambil & kedaluwarsa ----------
 
     public function test_admin_menandai_tidak_diambil_mulai_tanggal_pinjam(): void

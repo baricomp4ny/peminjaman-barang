@@ -63,7 +63,7 @@
 
             {{-- Konten --}}
             <div class="lg:pl-64">
-                <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-marian-100 bg-white/90 px-4 backdrop-blur sm:px-6">
+                <header class="sticky top-0 z-[25] flex h-16 items-center justify-between border-b border-marian-100 bg-white/90 px-4 backdrop-blur sm:px-6">
                     <div class="flex items-center gap-3">
                         <button type="button" @click="sidebar = true" class="rounded-full p-2 text-marian-700 hover:bg-marian-50 lg:hidden" aria-label="Buka menu">
                             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>

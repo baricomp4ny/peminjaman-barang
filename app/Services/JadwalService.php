@@ -131,7 +131,10 @@ class JadwalService
     private function blok(Peminjaman $p, Carbon $dari, Carbon $sampai, string $jenis): array
     {
         $label = ['dipinjam' => 'Dipinjam', 'terlambat' => 'Terlambat', 'disetujui' => 'Dipesan', 'menunggu' => 'Menunggu verifikasi'][$jenis];
-        $rentang = $dari->translatedFormat('d M').' – '.$sampai->translatedFormat('d M');
+        // Jam pinjam/kembali pilihan peminjam ikut ditampilkan (ketersediaan tetap dihitung per hari)
+        $jamMulai = $p->jam_pinjam ? ' '.substr($p->jam_pinjam, 0, 5) : '';
+        $jamSelesai = $p->jam_rencana_kembali ? ' '.substr($p->jam_rencana_kembali, 0, 5) : '';
+        $rentang = $dari->translatedFormat('d M').$jamMulai.' – '.$sampai->translatedFormat('d M').$jamSelesai;
 
         return [
             'dari' => $dari,
