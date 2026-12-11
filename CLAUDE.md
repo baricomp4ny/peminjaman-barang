@@ -1,4 +1,4 @@
-# CLAUDE.md — Sistem Informasi Peminjaman Barang Berbasis Web dengan QR Code
+# CLAUDE.md — Sistem Informasi Inventaris & Peminjaman Alat Lab Berbasis Web dengan QR Code
 
 ## Aturan kerja
 - Gunakan bahasa Indonesia, penjelasan sederhana, kerjakan bertahap.
@@ -31,16 +31,17 @@ Metode: Agile Scrum, 5 sprint. Tim 3 orang.
 Login hanya untuk admin. Semua route /admin dilindungi middleware role:admin. Menyembunyikan menu saja tidak cukup.
 
 ## Alur sistem
-1. Peminjam mengajukan (halaman publik, tanpa login): isi identitas, pilih jenis barang + jumlah, tujuan, tanggal pinjam, tanggal rencana kembali. Peminjam menerima kode PJM-… + QR-nya (layar & email).
+1. Peminjam mengajukan (halaman publik, tanpa login): isi identitas (prodi dari 17 pilihan atau Lainnya), pilih alat + jumlah, kategori (Laboratorium / Dibawa Pulang), tanggal & jam pinjam, tanggal & jam rencana kembali, tujuan, surat (opsional; wajib bila lama pinjam > pengaturan). Peminjam menerima kode PJM-… + QR-nya (layar & email).
 2. Admin memverifikasi: identitas, ketersediaan pada rentang tanggal, aturan peminjaman.
 3. Disetujui, atau ditolak dengan alasan wajib. Peminjam mendapat notifikasi lewat email.
 4. Serah-terima: admin scan QR kode peminjaman (dari layar/email peminjam), cocokkan kartu identitas asli, lalu scan QR setiap unit. Sistem cek jenis unit sesuai ajuan, status unit tersedia, jumlah tidak melebihi yang disetujui. Setelah lengkap → status Dipinjam, unit → dipinjam.
 5. Pengembalian: admin scan QR unit, pilih kondisi (baik/rusak/hilang), catat tanggal kembali. Boleh sebagian.
 6. Sistem memperbarui status unit, riwayat, keterlambatan, penangguhan, dan laporan.
-Cabang: ajuan disetujui tapi tidak diambil dalam [1] hari → kedaluwarsa (scheduler); peminjam boleh membatalkan sebelum diambil; unit rusak/hilang tidak bisa dipinjam.
+Cabang: ajuan disetujui yang tidak diambil → admin klik "Tandai tidak diambil" (kedaluwarsa), atau otomatis bila pengaturan kedaluwarsa_otomatis_hari > 0 (default 0 = mati); peminjam boleh membatalkan sebelum diambil; unit rusak/hilang tidak bisa dipinjam.
 
 ## Aturan bisnis (disimpan di tabel pengaturan, bisa diubah admin)
-- Lama pinjam maksimal [7] hari; maksimal [3] unit per ajuan
+- Lama pinjam maksimal [7] hari (tanpa batas unit per ajuan; dihapus Sprint 6)
+- Surat wajib bila lama pinjam lebih dari [3] hari (0 = tidak pernah wajib); alat bertanda hanya_di_lab tidak boleh dibawa pulang
 - Tanpa denda. Peminjam yang mengembalikan terlambat ditangguhkan (tidak bisa mengajukan) selama [7] hari sejak tanggal pengembalian terlambat (0 = tanpa penangguhan)
 - Peminjam yang punya pinjaman terlambat tidak boleh mengajukan baru
 - Cek ketersediaan WAJIB menghitung ajuan berstatus disetujui/dipinjam yang rentang tanggalnya bertabrakan (mulai_A <= selesai_B dan selesai_A >= mulai_B), bukan hanya stok hari ini. Cek ulang di dalam DB::transaction saat admin menyetujui.
@@ -49,10 +50,10 @@ Cabang: ajuan disetujui tapi tidak diambil dalam [1] hari → kedaluwarsa (sched
 Semua primary key ULID (tanpa auto increment), foreign key `foreignUlid`.
 - users: name, email, password (nullable — peminjam tanpa password), role (admin, peminjam), nomor_identitas, unit, no_hp, status (aktif, nonaktif). Peminjam dicocokkan berdasarkan nomor_identitas.
 - kategori: nama
-- lokasi: nama, keterangan
-- barang: kategori_id, kode (prefix kode unit, unik, misal PRJ — ditambahkan Sprint 2), nama, deskripsi, foto
-- unit_barang: barang_id, lokasi_id, kode_unit (unik, isi QR, otomatis, contoh PRJ-001), kondisi (baik, rusak, hilang), status (tersedia, dipinjam, perbaikan, hilang), tanggal_perolehan
-- peminjaman: kode_peminjaman (unik), user_id, tujuan, surat_peminjaman (path file surat, disk privat), tanggal_pinjam, tanggal_rencana_kembali, status (menunggu, disetujui, ditolak, dipinjam, selesai, dibatalkan, kedaluwarsa), alasan_penolakan, diverifikasi_oleh, diverifikasi_pada, diserahkan_pada
+- (Dihapus Sprint 6) lokasi
+- barang: kategori_id, kode (prefix kode unit, unik, 2–5 huruf/angka), metode_pencatatan (qr | jumlah, Sprint 6), hanya_di_lab (Sprint 7), nama, deskripsi, foto
+- unit_barang: barang_id, kode_unit (unik, nullable — kosong untuk stok jumlah; isi QR, otomatis, contoh PRJ-001), kondisi (baik, rusak, hilang), status (tersedia, dipinjam, perbaikan, hilang), tanggal_perolehan, keterangan_perolehan (Sprint 7)
+- peminjaman: kode_peminjaman (unik), user_id, tujuan, kategori_pemakaian (laboratorium | dibawa_pulang), surat_peminjaman (nullable, disk privat), tanggal_pinjam, jam_pinjam, tanggal_rencana_kembali, jam_rencana_kembali, status (menunggu, disetujui, ditolak, dipinjam, selesai, dibatalkan, kedaluwarsa), alasan_penolakan, diverifikasi_oleh, diverifikasi_pada, diserahkan_pada
 - peminjaman_detail: peminjaman_id, barang_id, jumlah
 - peminjaman_unit: peminjaman_id, unit_barang_id, dikembalikan_pada, kondisi_kembali, hari_terlambat, catatan
 - pengaturan: key, value
@@ -63,7 +64,7 @@ Seeder: 2 admin (admin@, petugas@), 5 peminjam tanpa akun login (NIM format SV I
 ## Menu
 Admin (sidebar, urutan & deskripsi sebagai subjudul halaman):
 - Dashboard — Ringkasan inventaris dan transaksi aktif
-- Data Barang (Jenis Barang, Unit & Kondisi, Kategori, Lokasi, Cetak Label Barcode) — Pengelolaan data barang, jenis, kategori, unit, kondisi, lokasi, serta barcode
+- Data Barang (Jenis Barang, Unit & Kondisi, Kategori, Cetak Label Barcode) — Pengelolaan data barang, jenis, kategori, unit, kondisi, lokasi, serta barcode
 - Data Peminjam — Pengelolaan identitas dan riwayat peminjaman setiap peminjam
 - Transaksi (Ajuan Peminjaman + badge, Peminjaman Aktif [+ tombol Catat Pengembalian], Jadwal Pemakaian, Riwayat Transaksi [+ Unduh PDF/Excel]) — Pengelolaan pengajuan, peminjaman aktif & pengembalian, jadwal pemakaian, dan riwayat transaksi
 - Scan Barcode — Pemindaian barcode untuk mencatat penyerahan dan pengembalian barang
@@ -90,13 +91,13 @@ Responsif, menu aktif ditandai, pesan sukses/gagal jelas.
 ## Catatan desain (disetujui di Sprint 1)
 - Registrasi publik selalu role `peminjam`. Middleware `role` → 403 jika role tidak cocok; akun `nonaktif` otomatis logout.
 - Prefix route: `/admin` (name `admin.`), `/peminjam` (name `peminjam.`). `/dashboard` redirect sesuai role.
-- Kunci pengaturan: lama_pinjam_maks, unit_maks_per_ajuan, lama_penangguhan_hari (pengganti denda_per_hari), batas_ambil_hari.
+- Kunci pengaturan (kini): lama_pinjam_maks, lama_penangguhan_hari, estimasi_peninjauan_hari, surat_wajib_lebih_dari_hari, kedaluwarsa_otomatis_hari, syarat_peminjaman, template_surat. (unit_maks_per_ajuan & batas_ambil_hari dihapus Sprint 6.)
 - Tabel `notifications` ditambahkan di Sprint 3.
 
 ## Catatan desain (disetujui di Sprint 3)
 - Lama pinjam = tanggal rencana kembali − tanggal pinjam (tgl 1 → tgl 8 = 7 hari).
 - Ketersediaan (KetersediaanService): kapasitas = unit kondisi baik berstatus tersedia/dipinjam; terpakai = jumlah ajuan "disetujui" yang bertabrakan + unit BELUM kembali dari pinjaman "dipinjam" yang bertabrakan. Diubah di Sprint 5 (disetujui): pinjaman yang sudah terlambat memblokir SEMUA tanggal ke depan sampai unitnya kembali.
-- Batas ambil = min(tanggal pinjam + batas_ambil_hari, rencana kembali); lewat itu → kedaluwarsa (peminjaman:kedaluwarsa 00:05). Pengingat: peminjaman:pengingat 07:00 mengirim H-1, hari jatuh tempo, dan setiap hari selama terlambat; tidak dobel (H-1 & hari H sekali per peminjaman, terlambat sekali per tanggal). Keduanya punya opsi --tanggal untuk uji manual.
+- (Diganti Sprint 7) Batas ambil lama dihapus; lihat "Tidak diambil" di catatan Sprint 7. Pengingat: peminjaman:pengingat 07:00 mengirim H-1, hari jatuh tempo, dan setiap hari selama terlambat; tidak dobel (H-1 & hari H sekali per peminjaman, terlambat sekali per tanggal). Keduanya punya opsi --tanggal untuk uji manual.
 - Serah-terima Sprint 3 lewat form pilih/ketik kode unit; Sprint 4 (scan QR) memanggil PeminjamanService::cekUnitUntukSerah() dan serahkan() yang sama.
 - (Dihapus) Denda: kolom peminjaman_unit.denda di-drop lewat migration 2026_10_19_000001; hari_terlambat tetap disimpan per unit.
 - Nama mitra untuk kop laporan/email: MITRA_NAMA di .env (config/peminjaman.php).
@@ -197,3 +198,19 @@ Responsif, menu aktif ditandai, pesan sukses/gagal jelas.
 - Enam halaman (Jenis Barang, Unit & Kondisi, Kategori, Lokasi, Data Peminjam, Data Admin): checkbox per baris + "pilih semua di halaman ini" (Alpine.data('pilihBanyak'), resources/js/pilih-banyak.js) dan bilah x-admin.bilah-pilih (muncul saat ada pilihan, konfirmasi browser sebelum hapus). Unit: checkbox dipakai bersama untuk Cetak label terpilih (form GET "form-label").
 - Route DELETE admin.{kategori|lokasi|barang|unit|peminjam|akun-admin}.hapus-terpilih (didaftarkan sebelum resource) → method hapusTerpilih() memakai trait App\Http\Controllers\Concerns\HapusBanyak: validasi id[] (1–100, ulid), DB::transaction + lockForUpdate, data dicek satu per satu, yang dilindungi dilewati dan disebutkan di pesan ("2 unit berhasil dihapus. 1 dilewati: PRJ-001 (tercatat di riwayat peminjaman).").
 - Satu sumber aturan hapus: alasanTidakBisaDihapus() di model Kategori, Lokasi, Barang, UnitBarang, User (admin: akun sendiri / pernah memverifikasi / admin aktif terakhir; peminjam: punya riwayat) — dipakai hapus satuan dan hapus banyak. Akun sendiri tidak diberi checkbox.
+
+## Catatan desain (Sprint 6, dari commit 5e57548)
+- Lokasi dihapus (tabel, menu, filter). Barang punya metode_pencatatan: `qr` (unit berkode, scan per unit) atau `jumlah` (stok tanpa kode; serah-terima/pengembalian dengan isian jumlah, kode_unit NULL).
+- Pengaturan unit_maks_per_ajuan & batas_ambil_hari dihapus. Jadwal publik /jadwal dihapus (jadwal hanya admin).
+- Migration 2026_11_22_000001 menyalin isi kode_unit sebelum kolom dibuat nullable (perbaikan 6f0bdb7 — versi awal menghapus semua kode unit).
+
+## Catatan desain (Sprint 7, disetujui 11 Des 2026)
+- Form ajuan: urutan Identitas → Alat → Kategori Peminjaman (enum KategoriPemakaian: laboratorium | dibawa_pulang) → Tanggal & Jam → Tujuan * → Syarat → Surat. Prodi: 17 pilihan + "Lainnya" (AjuanRequest::LAINNYA) dengan isian unit_lainnya yang disimpan ke users.unit.
+- Jam (peminjaman.jam_pinjam / jam_rencana_kembali, `time`) hanya dicatat & ditampilkan (Peminjaman::waktuPinjam()/waktuRencanaKembali()); ketersediaan tetap dihitung per tanggal. Hari sama → jam kembali harus > jam pinjam.
+- Surat peminjaman opsional; wajib bila lama pinjam > Pengaturan::SURAT_WAJIB_LEBIH_DARI_HARI (default 3, 0 = tidak pernah). Tanda * di form muncul otomatis (Alpine) sesuai durasi.
+- barang.hanya_di_lab (checkbox di form jenis barang): ajuan Dibawa Pulang yang memuat alat itu ditolak di AjuanRequest (error di kolom kategori_pemakaian). Seeder: LAF, Autoclave, Oven, Centrifuge, Elektroforesis, Water Bath, Shaker, Refrigerator.
+- Tidak diambil: PeminjamanService::tandaiTidakDiambil() (route POST admin.peminjaman.tidak-diambil, hanya status disetujui & sejak tanggal pinjam) → kedaluwarsa + email AjuanKedaluwarsa. prosesKedaluwarsa() (peminjaman:kedaluwarsa 00:05, opsi --tanggal) memakai Pengaturan::KEDALUWARSA_OTOMATIS_HARI (default 0 = mati): kedaluwarsa bila hari ini > tanggal pinjam + N.
+- Inventaris: menu aksi dropdown x-admin.menu-aksi / x-admin.menu-aksi-item (panel position:fixed) di Jenis Barang, Unit & Kondisi, detail jenis barang. unit_barang.keterangan_perolehan + panel "Riwayat Penerimaan" (kelompok tanggal & keterangan perolehan) di detail jenis barang & kolom di Laporan Inventaris. Tambah stok jumlah maks 1.000 sekali simpan, unit ber-QR maks 50. Varian/tipe alat (mis. Autoclave beberapa tipe) dicatat sebagai jenis barang terpisah.
+- Jadwal admin: balok menampilkan jam; bilah atas admin z-[25] supaya tidak tertimpa kolom unit yang sticky saat digulir di HP.
+- Dashboard: ?periode=3|6|12 (DashboardController::PERIODE, default 6); grafik per bulan, Most Borrowed Items (unit), Frekuensi penggunaan alat (transaksi). Laporan Statistik: kunci "grafik" di LaporanService (web saja) — paling sering dipinjam, frekuensi, rekap per bulan. resources/js/grafik-dashboard.js = grafik batang generik [{ref,label,nilai,horizontal,satuan}].
+- Node/npm Laragon: C:\laragon\bin\nodejs\node-v18 (tambahkan ke PATH untuk `npm run build`).
