@@ -14,6 +14,13 @@ return new class extends Migration
             $table->string('metode_pencatatan', 10)->default('qr')->after('kode');
         });
 
+        // kode_unit dijadikan nullable (stok jumlah tidak punya kode QR).
+        // Isi lama disalin dulu ke kolom sementara supaya kode QR unit yang sudah ada tidak hilang.
+        Schema::table('unit_barang', function (Blueprint $table) {
+            $table->string('kode_unit_lama', 30)->nullable();
+        });
+        DB::table('unit_barang')->update(['kode_unit_lama' => DB::raw('kode_unit')]);
+
         Schema::table('unit_barang', function (Blueprint $table) {
             $table->dropForeign(['lokasi_id']);
             $table->dropUnique(['kode_unit']);
@@ -22,6 +29,11 @@ return new class extends Migration
 
         Schema::table('unit_barang', function (Blueprint $table) {
             $table->string('kode_unit', 30)->nullable()->unique();
+        });
+
+        DB::table('unit_barang')->update(['kode_unit' => DB::raw('kode_unit_lama')]);
+        Schema::table('unit_barang', function (Blueprint $table) {
+            $table->dropColumn('kode_unit_lama');
         });
 
         Schema::dropIfExists('lokasi');
