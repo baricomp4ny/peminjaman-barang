@@ -45,6 +45,23 @@
         @endforeach
     </div>
 
+    {{-- Grafik statistik pemakaian (Chart.js; data dari LaporanService kunci "grafik") --}}
+    @if (! empty($laporan['grafik']))
+        <div class="mt-5 grid gap-5 lg:grid-cols-2 xl:grid-cols-3" x-data="grafikDashboard(@js($laporan['grafik']))">
+            @foreach ($laporan['grafik'] as $g)
+                <section class="rounded-3xl bg-white p-4 shadow-lembut ring-1 ring-marian-100">
+                    <h3 class="font-semibold text-marian-900">{{ $g['judul'] }}</h3>
+                    <p class="text-xs text-marian-500">{{ $g['sub'] }}</p>
+                    @if (array_sum($g['nilai']) > 0)
+                        <div class="relative mt-3 h-60"><canvas x-ref="{{ $g['ref'] }}" role="img" aria-label="Grafik {{ Str::lower($g['judul']) }}"></canvas></div>
+                    @else
+                        <p class="mt-6 text-center text-sm text-marian-500">Belum ada pemakaian pada periode ini.</p>
+                    @endif
+                </section>
+            @endforeach
+        </div>
+    @endif
+
     {{-- Rincian ringkasan (dilipat supaya halaman tetap bersih) --}}
     <details class="group mt-3">
         <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-bold uppercase tracking-wider text-marian-600 hover:text-marian-900">

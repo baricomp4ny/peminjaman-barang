@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Tests\Concerns\DataPeminjaman;
 use Tests\TestCase;
 
-/** Data grafik Dashboard: peminjaman per bulan & 5 alat terpopuler (6 bulan terakhir, berdasarkan serah-terima). */
+/** Grafik Dashboard (per bulan, Most Borrowed, frekuensi; periode 3/6/12 bulan) & grafik Laporan Statistik. */
 class GrafikDashboardTest extends TestCase
 {
     use DataPeminjaman, RefreshDatabase;
@@ -31,12 +31,38 @@ class GrafikDashboardTest extends TestCase
         $this->buatPeminjaman($rina, 'menunggu', '2026-10-20', '2026-10-21', [$mkr->id => 3]);
 
         $grafik = $this->actingAs($admin)->get('/admin/dashboard')->assertOk()
-            ->assertSee('Peminjaman per bulan')->assertSee('5 alat terpopuler')
+            ->assertSee('Jumlah peminjaman per bulan')->assertSee('Most Borrowed Items')->assertSee('Frekuensi penggunaan alat')
             ->viewData('grafik');
 
         $this->assertSame(['Mei 2026', 'Jun 2026', 'Jul 2026', 'Agt 2026', 'Sep 2026', 'Okt 2026'], $grafik['bulan']['label']);
         $this->assertSame([0, 0, 0, 1, 0, 1], $grafik['bulan']['nilai']);
         $this->assertSame(['Proyektor', 'Mikroskop'], $grafik['populer']['label']);
         $this->assertSame([2, 1], $grafik['populer']['nilai']);
+        // Frekuensi = jumlah transaksi per alat
+        $this->assertSame([1, 1], $grafik['frekuensi']['nilai']);
+
+        // Periode 12 bulan ikut menghitung Maret 2026; nilai tidak dikenal kembali ke 6 bulan
+        $grafik12 = $this->get('/admin/dashboard?periode=12')->assertOk()->assertSee('12 bulan')->viewData('grafik');
+        $this->assertCount(12, $grafik12['bulan']['label']);
+        $this->assertSame(['Mikroskop', 'Proyektor'], $grafik12['frekuensi']['label']);
+        $this->assertSame([2, 1], $grafik12['frekuensi']['nilai']);
+        $this->assertCount(6, $this->get('/admin/dashboard?periode=99')->viewData('grafik')['bulan']['label']);
+    }
+
+    public function test_laporan_statistik_menampilkan_grafik(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $mkr = $this->buatBarang('MKR', 2, 'Mikroskop');
+        $p = $this->buatPeminjaman($admin, 'disetujui', '2026-10-05', '2026-10-06', [$mkr->id => 2]);
+        $this->serahkanUnit($p, ['MKR-001', 'MKR-002'], '2026-10-05 08:00');
+
+        $respon = $this->actingAs($admin)->get('/admin/laporan/statistik?dari=2026-09-01&sampai=2026-10-31')->assertOk()
+            ->assertSee('Barang paling sering dipinjam')->assertSee('Rekap pemakaian per bulan')
+            ->assertSee('x-ref="unit"', false);
+        $grafik = collect($respon->viewData('laporan')['grafik'])->keyBy('ref');
+        $this->assertSame(['Mikroskop'], $grafik['unit']['label']);
+        $this->assertSame([2], $grafik['unit']['nilai']);
+        $this->assertSame(['Sep 2026', 'Okt 2026'], $grafik['bulan']['label']);
+        $this->assertSame([0, 1], $grafik['bulan']['nilai']);
     }
 }

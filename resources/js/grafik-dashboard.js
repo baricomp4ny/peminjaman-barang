@@ -1,5 +1,5 @@
 /**
- * Grafik Dashboard admin (Chart.js, lewat Vite — bukan CDN).
+ * Grafik admin: Dashboard & Laporan Statistik (Chart.js, lewat Vite — bukan CDN).
  * Chart.js dimuat terpisah (dynamic import) hanya saat Dashboard dibuka, supaya halaman lain tetap ringan.
  * Satu seri per grafik → satu warna Marian, tanpa legenda; angka lengkap ada di tooltip & tabel.
  */
@@ -33,22 +33,23 @@ function batang(nilai) {
     return [{ data: nilai, backgroundColor: BIRU, hoverBackgroundColor: '#1E2F72', borderRadius: 4, borderSkipped: 'start', maxBarThickness: 28 }];
 }
 
-export default (data) => ({
+/**
+ * Grafik batang generik: daftar = [{ ref, label, nilai, horizontal, satuan }].
+ * Dipakai Dashboard (per bulan, Most Borrowed, frekuensi) dan Laporan Statistik Pemakaian.
+ * Canvas dicari lewat x-ref; grafik yang canvas-nya tidak ada (data kosong) dilewati.
+ */
+export default (daftar) => ({
     async init() {
         const { Chart, BarController, BarElement, CategoryScale, LinearScale, Tooltip } = await import('chart.js');
         Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 
-        new Chart(this.$refs.bulan, {
-            type: 'bar',
-            data: { labels: data.bulan.label, datasets: batang(data.bulan.nilai) },
-            options: opsi(false, 'transaksi'),
-        });
-
-        if (this.$refs.populer) {
-            new Chart(this.$refs.populer, {
+        for (const g of daftar) {
+            const kanvas = this.$refs[g.ref];
+            if (!kanvas) continue;
+            new Chart(kanvas, {
                 type: 'bar',
-                data: { labels: data.populer.label, datasets: batang(data.populer.nilai) },
-                options: opsi(true, 'unit'),
+                data: { labels: g.label, datasets: batang(g.nilai) },
+                options: opsi(!!g.horizontal, g.satuan),
             });
         }
     },

@@ -7,14 +7,21 @@ use App\Http\Controllers\Controller;
 use App\Models\Peminjaman;
 use App\Models\PeminjamanUnit;
 use App\Models\UnitBarang;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    /** Pilihan periode grafik (bulan). */
+    public const PERIODE = [3, 6, 12];
+
+    public function index(Request $request): View
     {
+        // Periode grafik dipilih admin (3/6/12 bulan); nilai lain kembali ke 6
+        $periode = in_array($request->integer('periode'), self::PERIODE, true) ? $request->integer('periode') : 6;
+
         $statusUnit = UnitBarang::selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
 
         return view('admin.dashboard', [
@@ -36,20 +43,21 @@ class DashboardController extends Controller
                 ->where('status', StatusPeminjaman::Dipinjam)
                 ->whereBetween('tanggal_rencana_kembali', [today()->toDateString(), today()->addDay()->toDateString()])
                 ->orderBy('tanggal_rencana_kembali')->get(),
-            'grafik' => $this->grafik(),
+            'grafik' => $this->grafik($periode),
+            'periode' => $periode,
         ]);
     }
 
-    /** Data grafik 6 bulan terakhir, berdasarkan tanggal serah-terima (alat benar-benar dipinjam). */
-    private function grafik(): array
+    /** Data grafik N bulan terakhir, berdasarkan tanggal serah-terima (alat benar-benar dipinjam). */
+    private function grafik(int $periode): array
     {
-        $mulai = now()->startOfMonth()->subMonths(5);
+        $mulai = now()->startOfMonth()->subMonths($periode - 1);
 
         // Peminjaman per bulan: dikelompokkan di PHP supaya tidak bergantung fungsi tanggal MySQL/SQLite
         $perBulan = Peminjaman::whereNotNull('diserahkan_pada')->where('diserahkan_pada', '>=', $mulai)
             ->pluck('diserahkan_pada')
             ->countBy(fn ($t) => Carbon::parse($t)->format('Y-m'));
-        $bulan = collect(range(0, 5))->map(fn ($i) => $mulai->copy()->addMonths($i));
+        $bulan = collect(range(0, $periode - 1))->map(fn ($i) => $mulai->copy()->addMonths($i));
 
         // 5 alat terpopuler: jumlah unit yang diserahkan
         $populer = DB::table('peminjaman_unit')
@@ -62,6 +70,17 @@ class DashboardController extends Controller
             ->orderByDesc('unit')->orderBy('barang.nama')
             ->limit(5)->get();
 
+        // Frekuensi penggunaan: berapa kali (transaksi) tiap alat dipakai, 8 teratas
+        $frekuensi = DB::table('peminjaman_unit')
+            ->join('peminjaman', 'peminjaman.id', '=', 'peminjaman_unit.peminjaman_id')
+            ->join('unit_barang', 'unit_barang.id', '=', 'peminjaman_unit.unit_barang_id')
+            ->join('barang', 'barang.id', '=', 'unit_barang.barang_id')
+            ->where('peminjaman.diserahkan_pada', '>=', $mulai)
+            ->groupBy('barang.id', 'barang.nama')
+            ->selectRaw('barang.nama, COUNT(DISTINCT peminjaman.id) as kali')
+            ->orderByDesc('kali')->orderBy('barang.nama')
+            ->limit(8)->get();
+
         return [
             'periode' => $bulan->first()->translatedFormat('M Y').' – '.$bulan->last()->translatedFormat('M Y'),
             'bulan' => [
@@ -71,6 +90,10 @@ class DashboardController extends Controller
             'populer' => [
                 'label' => $populer->pluck('nama')->all(),
                 'nilai' => $populer->pluck('unit')->map(fn ($n) => (int) $n)->all(),
+            ],
+            'frekuensi' => [
+                'label' => $frekuensi->pluck('nama')->all(),
+                'nilai' => $frekuensi->pluck('kali')->map(fn ($n) => (int) $n)->all(),
             ],
         ];
     }

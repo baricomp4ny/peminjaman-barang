@@ -20,38 +20,49 @@
     </div>
 
     {{-- Grafik pemakaian (Chart.js, resources/js/grafik-dashboard.js); tabel di <details> sebagai alternatif teks --}}
-    <div class="mt-6 grid gap-6 lg:grid-cols-2" x-data="grafikDashboard(@js($grafik))">
-        <section class="rounded-3xl bg-white p-4 shadow-lembut ring-1 ring-marian-100">
-            <h2 class="font-semibold text-marian-900">Peminjaman per bulan</h2>
-            <p class="text-xs text-marian-500">Jumlah transaksi diserahkan · {{ $grafik['periode'] }}</p>
-            <div class="relative mt-3 h-56"><canvas x-ref="bulan" role="img" aria-label="Grafik batang jumlah peminjaman per bulan"></canvas></div>
-            <details class="mt-2 text-xs text-marian-600">
-                <summary class="cursor-pointer">Lihat tabel</summary>
-                <table class="mt-2 w-full">
-                    @foreach ($grafik['bulan']['label'] as $i => $label)
-                        <tr class="border-t border-marian-50"><td class="py-1">{{ $label }}</td><td class="py-1 text-right font-semibold text-marian-900">{{ $grafik['bulan']['nilai'][$i] }}</td></tr>
-                    @endforeach
-                </table>
-            </details>
-        </section>
-
-        <section class="rounded-3xl bg-white p-4 shadow-lembut ring-1 ring-marian-100">
-            <h2 class="font-semibold text-marian-900">5 alat terpopuler</h2>
-            <p class="text-xs text-marian-500">Jumlah unit dipinjam · {{ $grafik['periode'] }}</p>
-            @if ($grafik['populer']['nilai'])
-                <div class="relative mt-3 h-56"><canvas x-ref="populer" role="img" aria-label="Grafik batang lima alat paling sering dipinjam"></canvas></div>
-                <details class="mt-2 text-xs text-marian-600">
-                    <summary class="cursor-pointer">Lihat tabel</summary>
-                    <table class="mt-2 w-full">
-                        @foreach ($grafik['populer']['label'] as $i => $label)
-                            <tr class="border-t border-marian-50"><td class="py-1">{{ $label }}</td><td class="py-1 text-right font-semibold text-marian-900">{{ $grafik['populer']['nilai'][$i] }} unit</td></tr>
-                        @endforeach
-                    </table>
-                </details>
-            @else
-                <p class="mt-6 text-center text-sm text-marian-500">Belum ada alat yang dipinjam pada periode ini.</p>
-            @endif
-        </section>
+    @php
+        $seriGrafik = [
+            ['ref' => 'bulan', 'label' => $grafik['bulan']['label'], 'nilai' => $grafik['bulan']['nilai'], 'horizontal' => false, 'satuan' => 'transaksi'],
+            ['ref' => 'populer', 'label' => $grafik['populer']['label'], 'nilai' => $grafik['populer']['nilai'], 'horizontal' => true, 'satuan' => 'unit'],
+            ['ref' => 'frekuensi', 'label' => $grafik['frekuensi']['label'], 'nilai' => $grafik['frekuensi']['nilai'], 'horizontal' => true, 'satuan' => 'kali dipakai'],
+        ];
+        $kartuGrafik = [
+            ['bulan', 'Jumlah peminjaman per bulan', 'Transaksi yang diserahkan', 'transaksi', 'Grafik batang jumlah peminjaman per bulan'],
+            ['populer', 'Most Borrowed Items', '5 alat dengan unit terbanyak dipinjam', 'unit', 'Grafik batang lima alat paling sering dipinjam'],
+            ['frekuensi', 'Frekuensi penggunaan alat', 'Berapa kali tiap alat dipakai (transaksi), 8 teratas', 'kali', 'Grafik batang frekuensi penggunaan alat'],
+        ];
+    @endphp
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base font-extrabold text-marian-900">Statistik pemakaian <span class="font-semibold text-marian-500">· {{ $grafik['periode'] }}</span></h2>
+        {{-- Rekap berdasarkan periode waktu --}}
+        <nav class="flex gap-1 rounded-full bg-white p-1 shadow-lembut ring-1 ring-marian-100" aria-label="Periode grafik">
+            @foreach (\App\Http\Controllers\Admin\DashboardController::PERIODE as $bln)
+                <a href="{{ route('admin.dashboard', ['periode' => $bln]) }}" @if ($periode === $bln) aria-current="page" @endif
+                   class="rounded-full px-3 py-1.5 text-sm font-bold {{ $periode === $bln ? 'bg-marian-800 text-white' : 'text-marian-700 hover:bg-marian-50' }}">{{ $bln }} bulan</a>
+            @endforeach
+            <a href="{{ route('admin.laporan.show', 'statistik') }}" class="rounded-full px-3 py-1.5 text-sm font-bold text-marian-700 hover:bg-marian-50">Laporan lengkap →</a>
+        </nav>
+    </div>
+    <div class="mt-3 grid gap-6 lg:grid-cols-2 xl:grid-cols-3" x-data="grafikDashboard(@js($seriGrafik))">
+        @foreach ($kartuGrafik as [$ref, $judul, $sub, $satuan, $aria])
+            <section class="rounded-3xl bg-white p-4 shadow-lembut ring-1 ring-marian-100">
+                <h3 class="font-semibold text-marian-900">{{ $judul }}</h3>
+                <p class="text-xs text-marian-500">{{ $sub }}</p>
+                @if (array_sum($grafik[$ref]['nilai']) > 0 || $ref === 'bulan')
+                    <div class="relative mt-3 h-56"><canvas x-ref="{{ $ref }}" role="img" aria-label="{{ $aria }}"></canvas></div>
+                    <details class="mt-2 text-xs text-marian-600">
+                        <summary class="cursor-pointer">Lihat tabel</summary>
+                        <table class="mt-2 w-full">
+                            @foreach ($grafik[$ref]['label'] as $i => $label)
+                                <tr class="border-t border-marian-50"><td class="py-1">{{ $label }}</td><td class="py-1 text-right font-semibold text-marian-900">{{ $grafik[$ref]['nilai'][$i] }} {{ $satuan }}</td></tr>
+                            @endforeach
+                        </table>
+                    </details>
+                @else
+                    <p class="mt-6 text-center text-sm text-marian-500">Belum ada alat yang dipinjam pada periode ini.</p>
+                @endif
+            </section>
+        @endforeach
     </div>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">

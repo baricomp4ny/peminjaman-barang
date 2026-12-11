@@ -285,6 +285,15 @@ class LaporanService
 
         $nama = fn ($baris) => $baris->map(fn ($r) => $r['barang']->nama.' ('.$r['unit'].' unit)')->join(', ') ?: '-';
 
+        // Rekap per bulan dalam periode (jumlah transaksi diserahkan), untuk grafik web
+        $perBulan = Peminjaman::whereBetween('diserahkan_pada', [$dari, $sampai])->pluck('diserahkan_pada')
+            ->countBy(fn ($t) => Carbon::parse($t)->format('Y-m'));
+        $bulan = collect();
+        for ($b = $dari->copy()->startOfMonth(); $b->lte($sampai); $b->addMonth()) {
+            $bulan->push($b->copy());
+        }
+        $teratas = $data->where('unit', '>', 0)->take(10);
+
         return [
             'kolom' => ['Peringkat', 'Kode', 'Barang', 'Kategori', 'Jumlah Transaksi', 'Unit Dipinjam', 'Keterangan'],
             'baris' => $data->map(fn ($r, $i) => [
@@ -301,6 +310,15 @@ class LaporanService
                 'Total unit dipinjam' => $pakai->sum('unit'),
                 'Paling sering dipinjam' => $nama($data->take(3)),
                 'Paling jarang dipinjam' => $nama($data->reverse()->take(3)),
+            ],
+            // Grafik (hanya tampilan web; PDF/Excel tetap tabel)
+            'grafik' => [
+                ['ref' => 'unit', 'judul' => 'Barang paling sering dipinjam', 'sub' => 'Unit dipinjam, 10 teratas', 'satuan' => 'unit', 'horizontal' => true,
+                    'label' => $teratas->map(fn ($r) => $r['barang']->nama)->values()->all(), 'nilai' => $teratas->pluck('unit')->values()->all()],
+                ['ref' => 'frekuensi', 'judul' => 'Frekuensi penggunaan alat', 'sub' => 'Jumlah transaksi per alat, 10 teratas', 'satuan' => 'transaksi', 'horizontal' => true,
+                    'label' => $teratas->sortByDesc('transaksi')->map(fn ($r) => $r['barang']->nama)->values()->all(), 'nilai' => $teratas->sortByDesc('transaksi')->pluck('transaksi')->values()->all()],
+                ['ref' => 'bulan', 'judul' => 'Rekap pemakaian per bulan', 'sub' => 'Transaksi diserahkan dalam periode', 'satuan' => 'transaksi', 'horizontal' => false,
+                    'label' => $bulan->map(fn ($b) => $b->translatedFormat('M Y'))->all(), 'nilai' => $bulan->map(fn ($b) => $perBulan[$b->format('Y-m')] ?? 0)->all()],
             ],
             'web' => $this->web(
                 kartu: [
