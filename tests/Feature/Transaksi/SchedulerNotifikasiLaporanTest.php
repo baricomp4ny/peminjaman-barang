@@ -29,15 +29,16 @@ class SchedulerNotifikasiLaporanTest extends TestCase
         $this->peminjam = User::factory()->create();
     }
 
-    // ---------- Persetujuan tanpa kedaluwarsa otomatis ----------
+    // ---------- Kedaluwarsa otomatis mati secara bawaan (pengaturan 0) ----------
 
-    public function test_ajuan_disetujui_tetap_aktif_meski_lama_tidak_diambil(): void
+    public function test_ajuan_disetujui_tetap_aktif_meski_lama_tidak_diambil_bila_kedaluwarsa_otomatis_mati(): void
     {
         $b = $this->buatBarang('PRJ', 2);
         $p = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-01', '2026-10-05', [$b->id => 1]);
         $this->travelTo(now()->setDate(2026, 10, 20));
+        $this->artisan('peminjaman:kedaluwarsa')->assertSuccessful();
         $this->assertSame('disetujui', $p->fresh()->status->value);
-        $this->assertStringContainsString('Tidak ada batas kedaluwarsa', (new AjuanDisetujui($p))->pesan());
+        $this->assertStringContainsString('dapat dinyatakan kedaluwarsa', (new AjuanDisetujui($p))->pesan());
     }
 
     // ---------- Scheduler: pengingat H-1 ----------
@@ -61,7 +62,7 @@ class SchedulerNotifikasiLaporanTest extends TestCase
     {
         $jadwal = collect(app(Schedule::class)->events())->map(fn ($e) => $e->command.' @ '.$e->expression)->join("\n");
 
-        $this->assertStringNotContainsString('peminjaman:kedaluwarsa', $jadwal);
+        $this->assertStringContainsString('peminjaman:kedaluwarsa @ 5 0 * * *', $jadwal);
         $this->assertStringContainsString('peminjaman:pengingat', $jadwal);
         $this->assertStringContainsString('0 7 * * *', $jadwal);
     }

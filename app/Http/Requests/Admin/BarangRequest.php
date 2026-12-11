@@ -21,6 +21,9 @@ class BarangRequest extends FormRequest
         if ($this->filled('kode')) {
             $this->merge(['kode' => strtoupper(trim($this->input('kode')))]);
         }
+
+        // Checkbox tidak dikirim saat tidak dicentang
+        $this->merge(['hanya_di_lab' => $this->boolean('hanya_di_lab')]);
     }
 
     public function rules(): array
@@ -29,6 +32,7 @@ class BarangRequest extends FormRequest
             'kategori_id' => ['required', 'ulid', 'exists:kategori,id'],
             'kode' => ['required', 'regex:/^[A-Z0-9]{2,5}$/', Rule::unique('barang', 'kode')->ignore($this->route('barang'))],
             'metode_pencatatan' => ['required', Rule::enum(MetodePencatatan::class)],
+            'hanya_di_lab' => ['boolean'],
             'nama' => ['required', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:2000'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],

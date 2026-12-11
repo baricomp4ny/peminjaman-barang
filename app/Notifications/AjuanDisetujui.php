@@ -15,7 +15,7 @@ class AjuanDisetujui extends NotifikasiPeminjaman
     public function pesan(): string
     {
         return "Ajuan {$this->peminjaman->kode_peminjaman} disetujui. Ambil barang mulai "
-            .$this->peminjaman->tanggal_pinjam->translatedFormat('d F Y').'. Tidak ada batas kedaluwarsa pengambilan; hubungi petugas bila jadwal berubah.';
+            .$this->peminjaman->waktuPinjam('d F Y').'. Hubungi petugas bila jadwal berubah; ajuan yang tidak diambil dapat dinyatakan kedaluwarsa.';
     }
 
     /** Lampirkan PDF bukti peminjaman di email persetujuan. */

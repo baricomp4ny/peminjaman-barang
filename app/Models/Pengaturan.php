@@ -19,6 +19,12 @@ class Pengaturan extends Model
     /** Estimasi lama peninjauan ajuan (hari kerja), ditampilkan di form ajuan. */
     public const ESTIMASI_PENINJAUAN_HARI = 'estimasi_peninjauan_hari';
 
+    /** Surat peminjaman wajib bila lama pinjam lebih dari N hari; 0 = surat tidak pernah wajib. */
+    public const SURAT_WAJIB_LEBIH_DARI_HARI = 'surat_wajib_lebih_dari_hari';
+
+    /** Ajuan disetujui yang tidak diambil N hari setelah tanggal pinjam otomatis kedaluwarsa; 0 = mati. */
+    public const KEDALUWARSA_OTOMATIS_HARI = 'kedaluwarsa_otomatis_hari';
+
     /** Path file template surat yang diunggah admin (disk public); kosong = template bawaan. */
     public const TEMPLATE_SURAT = 'template_surat';
 
@@ -27,6 +33,8 @@ class Pengaturan extends Model
         self::LAMA_PINJAM_MAKS => 7,
         self::LAMA_PENANGGUHAN_HARI => 7,
         self::ESTIMASI_PENINJAUAN_HARI => 2,
+        self::SURAT_WAJIB_LEBIH_DARI_HARI => 3,
+        self::KEDALUWARSA_OTOMATIS_HARI => 0,
     ];
 
     /** Syarat peminjaman (teks) yang wajib disetujui di form ajuan. */

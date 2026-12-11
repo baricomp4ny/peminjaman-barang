@@ -78,6 +78,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/peminjaman/{peminjaman}/surat', [Admin\PeminjamanController::class, 'surat'])->name('peminjaman.surat');
     Route::get('/peminjaman/{peminjaman}/serah', [Admin\PeminjamanController::class, 'serahForm'])->name('peminjaman.serah');
     Route::post('/peminjaman/{peminjaman}/serah', [Admin\PeminjamanController::class, 'serahkan'])->name('peminjaman.serahkan');
+    Route::post('/peminjaman/{peminjaman}/tidak-diambil', [Admin\PeminjamanController::class, 'tidakDiambil'])->name('peminjaman.tidak-diambil');
 
     Route::get('/pengembalian/{peminjaman}', [Admin\PengembalianController::class, 'create'])->name('pengembalian.create');
     Route::post('/pengembalian/{peminjaman}', [Admin\PengembalianController::class, 'store'])->name('pengembalian.store');

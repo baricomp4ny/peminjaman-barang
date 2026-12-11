@@ -23,7 +23,7 @@ class AuditKeamananTest extends TestCase
     {
         return [
             'lama_pinjam_maks' => 7, 'lama_penangguhan_hari' => 7,
-            'estimasi_peninjauan_hari' => 2, 'syarat_peminjaman' => 'Gunakan alat dengan hati-hati.',
+            'estimasi_peninjauan_hari' => 2, 'surat_wajib_lebih_dari_hari' => 3, 'kedaluwarsa_otomatis_hari' => 0, 'syarat_peminjaman' => 'Gunakan alat dengan hati-hati.',
             'template_surat' => $template,
         ];
     }

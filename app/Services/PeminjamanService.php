@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\KategoriPemakaian;
 use App\Enums\KondisiUnit;
 use App\Enums\MetodePencatatan;
 use App\Enums\StatusPeminjaman;
@@ -10,11 +11,13 @@ use App\Exceptions\PeminjamanException;
 use App\Models\Barang;
 use App\Models\Peminjaman;
 use App\Models\PeminjamanUnit;
+use App\Models\Pengaturan;
 use App\Models\UnitBarang;
 use App\Models\User;
 use App\Notifications\AjuanBaru;
 use App\Notifications\AjuanDisetujui;
 use App\Notifications\AjuanDitolak;
+use App\Notifications\AjuanKedaluwarsa;
 use App\Notifications\AjuanTerkirim;
 use App\Notifications\PengembalianDicatat;
 use App\Notifications\PengingatJatuhTempo;
@@ -44,7 +47,7 @@ class PeminjamanService
     // ------------------------------------------------------------------
 
     /**
-     * @param  array{tujuan:string, tanggal_pinjam:string, tanggal_rencana_kembali:string, items:array<int, array{barang_id:int, jumlah:int}>}  $data
+     * @param  array{tujuan:string, kategori_pemakaian?:string, tanggal_pinjam:string, jam_pinjam?:string, tanggal_rencana_kembali:string, items:array<int, array{barang_id:int, jumlah:int}>}  $data
      */
     public function ajukan(User $peminjam, array $data): Peminjaman
     {
@@ -62,9 +65,12 @@ class PeminjamanService
                 'kode_peminjaman' => $this->kode->berikutnya(),
                 'user_id' => $peminjam->id,
                 'tujuan' => $data['tujuan'],
+                'kategori_pemakaian' => $data['kategori_pemakaian'] ?? KategoriPemakaian::Laboratorium,
                 'surat_peminjaman' => $data['surat_peminjaman'] ?? null,
                 'tanggal_pinjam' => $data['tanggal_pinjam'],
+                'jam_pinjam' => $data['jam_pinjam'] ?? null,
                 'tanggal_rencana_kembali' => $data['tanggal_rencana_kembali'],
+                'jam_rencana_kembali' => $data['jam_rencana_kembali'] ?? null,
                 'status' => StatusPeminjaman::Menunggu,
             ]);
 
@@ -165,6 +171,61 @@ class PeminjamanService
         });
 
         return $peminjaman->refresh();
+    }
+
+    /**
+     * Admin menandai ajuan disetujui yang tidak diambil → kedaluwarsa, supaya stok tidak terblokir.
+     * Hanya bisa sejak tanggal pinjam (sebelum itu peminjam memang belum waktunya mengambil).
+     */
+    public function tandaiTidakDiambil(Peminjaman $peminjaman, ?CarbonInterface $hariIni = null): Peminjaman
+    {
+        $hariIni = Carbon::parse($hariIni ?? today())->startOfDay();
+
+        DB::transaction(function () use ($peminjaman, $hariIni) {
+            $p = $this->kunci($peminjaman, [StatusPeminjaman::Disetujui]);
+            if ($hariIni->lt($p->tanggal_pinjam)) {
+                throw new PeminjamanException('Ajuan baru bisa ditandai tidak diambil mulai tanggal pinjam ('.$p->tanggal_pinjam->translatedFormat('d F Y').').');
+            }
+            $p->update(['status' => StatusPeminjaman::Kedaluwarsa]);
+        });
+
+        $peminjaman->refresh();
+        $peminjaman->peminjam->notify(new AjuanKedaluwarsa($peminjaman));
+
+        return $peminjaman;
+    }
+
+    /**
+     * Kedaluwarsa otomatis (scheduler 00:05): ajuan disetujui yang tidak diambil lebih dari N hari
+     * setelah tanggal pinjam. N = pengaturan kedaluwarsa_otomatis_hari; 0 = fitur mati.
+     * Mengembalikan jumlah ajuan yang diproses.
+     */
+    public function prosesKedaluwarsa(?CarbonInterface $hariIni = null): int
+    {
+        $hari = Pengaturan::angka(Pengaturan::KEDALUWARSA_OTOMATIS_HARI);
+        if ($hari <= 0) {
+            return 0;
+        }
+
+        $hariIni = Carbon::parse($hariIni ?? today())->startOfDay();
+        // tanggal_pinjam + N < hari ini  ⇔  tanggal_pinjam < hari ini − N
+        $batas = $hariIni->copy()->subDays($hari);
+        $jumlah = 0;
+
+        Peminjaman::where('status', StatusPeminjaman::Disetujui)
+            ->whereDate('tanggal_pinjam', '<', $batas->toDateString())
+            ->orderBy('id')
+            ->get()
+            ->each(function (Peminjaman $p) use ($hariIni, &$jumlah) {
+                try {
+                    $this->tandaiTidakDiambil($p, $hariIni);
+                    $jumlah++;
+                } catch (PeminjamanException) {
+                    // Sudah diambil/dibatalkan di sela proses: lewati
+                }
+            });
+
+        return $jumlah;
     }
 
     // ------------------------------------------------------------------

@@ -48,6 +48,17 @@
             </div>
 
             <div>
+                <label class="flex items-start gap-3 rounded-2xl border border-marian-100 p-3">
+                    <input type="checkbox" name="hanya_di_lab" value="1" class="mt-0.5 rounded border-marian-200 text-indigo-600"
+                           @checked(old('hanya_di_lab', $barang->hanya_di_lab))>
+                    <span>
+                        <span class="block text-sm font-semibold text-marian-900">Hanya dipakai di laboratorium</span>
+                        <span class="block text-xs text-marian-500">Alat besar/tertentu (mis. mikroskop) tidak boleh dibawa pulang. Ajuan kategori "Dibawa Pulang" yang memuat alat ini akan ditolak.</span>
+                    </span>
+                </label>
+            </div>
+
+            <div>
                 <x-input-label for="kategori_id" value="Kategori *" />
                 <x-select id="kategori_id" name="kategori_id" class="mt-1 block w-full" required>
                     <option value="">— Pilih kategori —</option>

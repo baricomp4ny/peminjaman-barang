@@ -24,8 +24,14 @@
             <div class="flex min-w-0 items-start gap-3">
                 <svg class="h-6 w-6 shrink-0 text-marian-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6M9 9h1" /></svg>
                 <div>
-                    <p class="font-bold text-marian-900">Surat peminjaman wajib disiapkan sebelum dikirim.</p>
-                    <p class="mt-1 text-sm text-marian-700">Gunakan satu surat yang mencantumkan seluruh alat yang dipinjam dan tanggal peminjaman.</p>
+                    <p class="font-bold text-marian-900">
+                        @if ($suratWajibHari > 0)
+                            Surat peminjaman wajib untuk peminjaman lebih dari {{ $suratWajibHari }} hari.
+                        @else
+                            Surat peminjaman bersifat opsional.
+                        @endif
+                    </p>
+                    <p class="mt-1 text-sm text-marian-700">@if ($suratWajibHari > 0)Peminjaman {{ $suratWajibHari }} hari atau kurang boleh tanpa surat. @endif Gunakan satu surat yang mencantumkan seluruh alat yang dipinjam dan tanggal peminjaman.</p>
                 </div>
             </div>
             <a href="{{ route('peminjam.ajuan.template') }}" class="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-bold text-marian-900 shadow-sm ring-1 ring-marian-200 transition hover:bg-marian-100">
@@ -40,7 +46,7 @@
     </div>
 
     <div class="mt-6 grid items-start gap-6 lg:[grid-template-columns:minmax(0,1fr)_20rem]"
-         x-data="formAjuan(@js($barisAwal), @js(old('tanggal_pinjam', $tanggalAwal)), @js(old('tanggal_rencana_kembali', $tanggalKembaliAwal)), @js($namaBarang))"
+         x-data="formAjuan(@js($barisAwal), @js(old('tanggal_pinjam', $tanggalAwal)), @js(old('tanggal_rencana_kembali', $tanggalKembaliAwal)), @js($namaBarang), @js($barang->where('hanya_di_lab', true)->pluck('id')->values()), @js(old('kategori_pemakaian', \App\Enums\KategoriPemakaian::Laboratorium->value)), {{ $suratWajibHari }})"
          x-init="cekStok()">
 
         <form method="POST" action="{{ route('peminjam.ajuan.store') }}" enctype="multipart/form-data" class="space-y-6 rounded-5xl bg-white p-5 shadow-lembut ring-1 ring-marian-100 sm:p-8">
@@ -73,15 +79,23 @@
                         <x-text-input id="no_hp" name="no_hp" class="mt-1 block w-full" :value="old('no_hp')" required maxlength="20" placeholder="08xxxxxxxxxx" autocomplete="tel" />
                         <x-input-error :messages="$errors->get('no_hp')" class="mt-2" />
                     </div>
-                    <div class="col-span-full">
+                    <div class="col-span-full" x-data="{ unit: @js(old('unit', '')) }">
                         <x-input-label for="unit" value="Program Studi / Unit" />
-                        <select id="unit" name="unit" class="mt-1 block w-full rounded-xl border-marian-200 bg-white text-marian-950 shadow-sm focus:border-marian-500 focus:ring-marian-500">
+                        <select id="unit" name="unit" x-model="unit" class="mt-1 block w-full rounded-xl border-marian-200 bg-white text-marian-950 shadow-sm focus:border-marian-500 focus:ring-marian-500">
                             <option value="">— Pilih Program Studi / Unit —</option>
                             @foreach ($programStudi as $nama => $singkatan)
                                 <option value="{{ $nama }}" @selected(old('unit') === $nama)>{{ $nama }} ({{ $singkatan }})</option>
                             @endforeach
+                            <option value="{{ \App\Http\Requests\Peminjam\AjuanRequest::LAINNYA }}" @selected(old('unit') === \App\Http\Requests\Peminjam\AjuanRequest::LAINNYA)>Lainnya (di luar 17 program studi)</option>
                         </select>
                         <x-input-error :messages="$errors->get('unit')" class="mt-2" />
+                        {{-- Muncul bila memilih "Lainnya" --}}
+                        <div x-show="unit === @js(\App\Http\Requests\Peminjam\AjuanRequest::LAINNYA)" x-cloak class="mt-3">
+                            <x-input-label for="unit_lainnya" value="Nama Program Studi / Instansi *" />
+                            <x-text-input id="unit_lainnya" name="unit_lainnya" class="mt-1 block w-full" :value="old('unit_lainnya')" maxlength="100"
+                                          placeholder="Mis. Departemen Agronomi dan Hortikultura / instansi luar" x-bind:required="unit === 'Lainnya'" />
+                            <x-input-error :messages="$errors->get('unit_lainnya')" class="mt-2" />
+                        </div>
                     </div>
                 </div>
                 {{-- Jebakan bot: tidak terlihat oleh manusia, harus dibiarkan kosong --}}
@@ -91,36 +105,12 @@
                 </div>
             </fieldset>
 
-            {{-- 2. Jadwal --}}
+            {{-- 2. Alat (urutan: alat → kategori → tanggal & jam) --}}
             <fieldset class="border-t border-marian-100 pt-6">
                 <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">2</span> Jadwal Peminjaman
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">2</span> Alat yang Dipinjam *
                 </legend>
-                <div class="mt-4 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
-                    <div>
-                        <x-input-label for="tanggal_pinjam" value="Tanggal Pinjam *" />
-                        <x-text-input id="tanggal_pinjam" type="date" name="tanggal_pinjam" class="mt-1 block w-full"
-                                      min="{{ now()->toDateString() }}" x-model="mulai" x-on:change="cekStok()" required />
-                        <x-input-error :messages="$errors->get('tanggal_pinjam')" class="mt-2" />
-                    </div>
-                    <div>
-                        <x-input-label for="tanggal_rencana_kembali" value="Tanggal Rencana Kembali *" />
-                        <x-text-input id="tanggal_rencana_kembali" type="date" name="tanggal_rencana_kembali" class="mt-1 block w-full"
-                                      x-bind:min="mulai" x-model="selesai" x-on:change="cekStok()" required />
-                        <x-input-error :messages="$errors->get('tanggal_rencana_kembali')" class="mt-2" />
-                    </div>
-                </div>
-                <p class="mt-2 text-xs text-marian-500">Lama pinjam maksimal {{ $maksHari }} hari.
-                    <span x-show="lama() !== null" class="font-semibold" :class="lama() > {{ $maksHari }} ? 'text-red-600' : 'text-marian-800'" x-text="'Lama: ' + lama() + ' hari'"></span>
-                </p>
-            </fieldset>
-
-            {{-- 3. Alat --}}
-            <fieldset class="border-t border-marian-100 pt-6">
-                <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">3</span> Alat yang Dipinjam
-                </legend>
-                <p class="mt-2 text-xs text-marian-500">Tidak ada batas jumlah per ajuan; jumlah yang dapat diminta mengikuti stok tersedia pada rentang tanggal di atas.</p>
+                <p class="mt-2 text-xs text-marian-500">Tidak ada batas jumlah per ajuan; jumlah yang dapat diminta mengikuti stok tersedia pada tanggal yang dipilih di langkah 4. Alat bertanda "hanya di lab" tidak boleh dibawa pulang.</p>
 
                 <div class="mt-3 space-y-3">
                     <template x-for="(baris, i) in items" :key="i">
@@ -130,7 +120,7 @@
                                         class="min-w-[12rem] flex-1 rounded-xl border-marian-200 bg-white text-marian-950 shadow-sm focus:border-marian-500 focus:ring-marian-500">
                                     <option value="">— Pilih alat —</option>
                                     @foreach ($barang as $b)
-                                        <option value="{{ $b->id }}">{{ $b->nama }}</option>
+                                        <option value="{{ $b->id }}">{{ $b->nama }}{{ $b->hanya_di_lab ? ' — hanya di lab' : '' }}</option>
                                     @endforeach
                                 </select>
                                 {{-- Jumlah dengan tombol - / + --}}
@@ -161,10 +151,67 @@
                 </button>
             </fieldset>
 
-            {{-- 4. Tujuan --}}
+            {{-- 3. Kategori peminjaman --}}
             <fieldset class="border-t border-marian-100 pt-6">
                 <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">4</span> Tujuan Peminjaman
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">3</span> Kategori Peminjaman *
+                </legend>
+                <div class="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))]">
+                    @foreach (\App\Enums\KategoriPemakaian::cases() as $kp)
+                        <label class="flex cursor-pointer items-start gap-3 rounded-3xl p-4 ring-1 ring-marian-200 transition hover:bg-marian-50"
+                               :class="kategori === @js($kp->value) && '!ring-2 !ring-marian-700 bg-marian-50'">
+                            <input type="radio" name="kategori_pemakaian" value="{{ $kp->value }}" x-model="kategori" required
+                                   class="mt-0.5 border-marian-300 text-marian-800 focus:ring-marian-500">
+                            <span>
+                                <span class="block font-bold text-marian-900">{{ $kp->labelSingkat() }}</span>
+                                <span class="block text-xs text-marian-600">{{ $kp === \App\Enums\KategoriPemakaian::Laboratorium ? 'Alat dipakai di dalam ruangan laboratorium.' : 'Alat dibawa keluar laboratorium dan dikembalikan sesuai jadwal.' }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                <p class="mt-2 text-sm font-semibold text-red-600" x-show="kategori === 'dibawa_pulang' && alatKhususLab().length" x-cloak
+                   x-text="alatKhususLab().join(', ') + ' hanya boleh dipakai di laboratorium. Pilih kategori Laboratorium atau hapus alat tersebut.'"></p>
+                <x-input-error :messages="$errors->get('kategori_pemakaian')" class="mt-2" />
+            </fieldset>
+
+            {{-- 4. Tanggal & jam --}}
+            <fieldset class="border-t border-marian-100 pt-6">
+                <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">4</span> Tanggal &amp; Jam Peminjaman
+                </legend>
+                <div class="mt-4 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
+                    <div>
+                        <x-input-label for="tanggal_pinjam" value="Tanggal Pinjam *" />
+                        <x-text-input id="tanggal_pinjam" type="date" name="tanggal_pinjam" class="mt-1 block w-full"
+                                      min="{{ now()->toDateString() }}" x-model="mulai" x-on:change="cekStok()" required />
+                        <x-input-error :messages="$errors->get('tanggal_pinjam')" class="mt-2" />
+                    </div>
+                    <div>
+                        <x-input-label for="jam_pinjam" value="Jam Pinjam *" />
+                        <x-text-input id="jam_pinjam" type="time" name="jam_pinjam" class="mt-1 block w-full" :value="old('jam_pinjam', '08:00')" required />
+                        <x-input-error :messages="$errors->get('jam_pinjam')" class="mt-2" />
+                    </div>
+                    <div>
+                        <x-input-label for="tanggal_rencana_kembali" value="Tanggal Rencana Kembali *" />
+                        <x-text-input id="tanggal_rencana_kembali" type="date" name="tanggal_rencana_kembali" class="mt-1 block w-full"
+                                      x-bind:min="mulai" x-model="selesai" x-on:change="cekStok()" required />
+                        <x-input-error :messages="$errors->get('tanggal_rencana_kembali')" class="mt-2" />
+                    </div>
+                    <div>
+                        <x-input-label for="jam_rencana_kembali" value="Jam Rencana Kembali *" />
+                        <x-text-input id="jam_rencana_kembali" type="time" name="jam_rencana_kembali" class="mt-1 block w-full" :value="old('jam_rencana_kembali', '16:00')" required />
+                        <x-input-error :messages="$errors->get('jam_rencana_kembali')" class="mt-2" />
+                    </div>
+                </div>
+                <p class="mt-2 text-xs text-marian-500">Lama pinjam maksimal {{ $maksHari }} hari.
+                    <span x-show="lama() !== null" class="font-semibold" :class="lama() > {{ $maksHari }} ? 'text-red-600' : 'text-marian-800'" x-text="'Lama: ' + lama() + ' hari'"></span>
+                </p>
+            </fieldset>
+
+            {{-- 5. Tujuan --}}
+            <fieldset class="border-t border-marian-100 pt-6">
+                <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">5</span> Tujuan Peminjaman *
                 </legend>
                 <textarea id="tujuan" name="tujuan" rows="3" minlength="5" maxlength="500" required aria-label="Tujuan peminjaman"
                           class="mt-4 block w-full rounded-2xl border-marian-200 text-marian-950 shadow-sm placeholder:text-marian-300 focus:border-marian-500 focus:ring-marian-500"
@@ -172,10 +219,10 @@
                 <x-input-error :messages="$errors->get('tujuan')" class="mt-2" />
             </fieldset>
 
-            {{-- 5. Syarat peminjaman (teks diatur admin) + persetujuan wajib --}}
+            {{-- 6. Syarat peminjaman (teks diatur admin) + persetujuan wajib --}}
             <fieldset class="border-t border-marian-100 pt-6">
                 <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">5</span> Syarat Peminjaman
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">6</span> Syarat Peminjaman *
                 </legend>
                 {{-- Dilipat: tampil 3 baris dulu, dibuka dengan tombol supaya form tidak terasa panjang --}}
                 <div x-data="{ buka: false }" class="mt-4 rounded-2xl bg-marian-50 p-4 ring-1 ring-marian-100">
@@ -192,11 +239,19 @@
                 <x-input-error :messages="$errors->get('setuju_syarat')" class="mt-2" />
             </fieldset>
 
-            {{-- 6. Upload surat peminjaman (wajib) --}}
+            {{-- 7. Upload surat peminjaman (opsional; wajib bila lama pinjam > pengaturan) --}}
             <fieldset class="border-t border-marian-100 pt-6" x-data="{ namaFile: '' }">
                 <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">6</span> Surat Peminjaman *
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">7</span> Surat Peminjaman <span x-show="suratWajib()" x-cloak>*</span>
+                    <span x-show="!suratWajib()" class="text-sm font-semibold text-marian-500">(opsional)</span>
                 </legend>
+                <p class="mt-2 text-xs" :class="suratWajib() ? 'font-semibold text-red-600' : 'text-marian-500'">
+                    @if ($suratWajibHari > 0)
+                        <span x-text="suratWajib() ? 'Wajib: lama pinjam Anda lebih dari {{ $suratWajibHari }} hari.' : 'Tidak wajib untuk peminjaman {{ $suratWajibHari }} hari atau kurang.'"></span>
+                    @else
+                        Tidak wajib.
+                    @endif
+                </p>
                 <label for="surat_peminjaman"
                        class="mt-4 flex cursor-pointer items-center gap-4 rounded-3xl border-2 border-dashed border-marian-200 bg-marian-50/60 p-5 transition hover:border-marian-400 hover:bg-marian-50"
                        :class="namaFile && '!border-marian-500 !bg-marian-50'">
@@ -208,7 +263,7 @@
                         <span class="block text-sm text-marian-600" x-text="namaFile ? 'Klik untuk mengganti file' : 'PDF, DOC, atau DOCX · maksimal 4 MB'">PDF, DOC, atau DOCX · maksimal 4 MB</span>
                     </span>
                 </label>
-                <input id="surat_peminjaman" type="file" name="surat_peminjaman" accept=".pdf,.doc,.docx" required class="sr-only"
+                <input id="surat_peminjaman" type="file" name="surat_peminjaman" accept=".pdf,.doc,.docx" x-bind:required="suratWajib()" class="sr-only"
                        @change="namaFile = $event.target.files[0]?.name || ''">
                 <x-input-error :messages="$errors->get('surat_peminjaman')" class="mt-2" />
                 <p class="mt-2 text-xs text-marian-500">Belum punya surat? <a href="{{ route('peminjam.ajuan.template') }}" class="font-semibold text-marian-800 underline">Unduh template surat</a>, isi, tanda tangani, lalu unggah di sini.</p>
@@ -228,6 +283,7 @@
             <div class="rounded-5xl bg-gradient-to-br from-marian-900 to-marian-600 p-6 text-white shadow-lembut">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-marian-100">Ringkasan</h2>
                 <dl class="mt-4 space-y-3 text-sm">
+                    <div class="flex justify-between gap-3"><dt class="text-marian-200">Kategori</dt><dd class="font-bold" x-text="kategori === 'dibawa_pulang' ? 'Dibawa Pulang' : 'Laboratorium'"></dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-marian-200">Lama pinjam</dt><dd class="font-bold" x-text="lama() !== null ? lama() + ' hari' : '—'"></dd></div>
                     <div class="flex justify-between gap-3">
                         <dt class="text-marian-200">Total unit</dt>
@@ -245,7 +301,7 @@
                 <ul class="mt-2 list-inside list-disc space-y-1 text-xs text-marian-100">
                     <li>Tunjukkan QR kode peminjaman (layar atau email).</li>
                     <li>Bawa kartu identitas asli (KTM/KTP).</li>
-                    <li>Alat dipakai di lingkungan laboratorium.</li>
+                    <li x-text="kategori === 'dibawa_pulang' ? 'Alat dibawa pulang dan dikembalikan sesuai jadwal.' : 'Alat dipakai di dalam laboratorium.'"></li>
                 </ul>
             </div>
         </aside>
@@ -253,9 +309,13 @@
 
     <script>
         // Komponen Alpine untuk baris alat dinamis + cek sisa unit ke server
-        function formAjuan(items, mulai, selesai, nama) {
+        function formAjuan(items, mulai, selesai, nama, khususLab, kategori, suratWajibHari) {
             return {
-                items, mulai, selesai, nama, stok: {},
+                items, mulai, selesai, nama, khususLab, kategori, suratWajibHari, stok: {},
+                // Nama alat terpilih yang hanya boleh dipakai di lab
+                alatKhususLab() { return this.items.filter(b => this.khususLab.includes(b.barang_id)).map(b => this.nama[b.barang_id]); },
+                // Surat wajib bila lama pinjam melebihi pengaturan (0 = tidak pernah wajib)
+                suratWajib() { return this.suratWajibHari > 0 && this.lama() !== null && this.lama() > this.suratWajibHari; },
                 tambah() { this.items.push({ barang_id: '', jumlah: 1 }); },
                 hapus(i) { this.items.splice(i, 1); this.cekStok(); },
                 total() { return this.items.reduce((t, b) => t + (parseInt(b.jumlah) || 0), 0); },

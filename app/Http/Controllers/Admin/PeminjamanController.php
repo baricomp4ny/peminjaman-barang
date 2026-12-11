@@ -67,6 +67,19 @@ class PeminjamanController extends Controller
         ]);
     }
 
+    /** Ajuan disetujui yang tidak diambil peminjam → kedaluwarsa (stok kembali bisa dipesan). */
+    public function tidakDiambil(Peminjaman $peminjaman, PeminjamanService $service): RedirectResponse
+    {
+        try {
+            $service->tandaiTidakDiambil($peminjaman);
+        } catch (PeminjamanException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.peminjaman.show', $peminjaman)
+            ->with('success', "Ajuan {$peminjaman->kode_peminjaman} ditandai tidak diambil (kedaluwarsa). Peminjam sudah diberi email.");
+    }
+
     /** Unduh PDF bukti peminjaman (kop lab, QR, identitas, barang, tanda tangan). */
     public function bukti(Peminjaman $peminjaman, BuktiPeminjamanService $bukti): Response
     {

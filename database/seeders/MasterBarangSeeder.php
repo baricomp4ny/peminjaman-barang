@@ -49,6 +49,7 @@ class MasterBarangSeeder extends Seeder
                     'kategori_id' => $kategori[$namaKategori]->id,
                     'kode' => $kode,
                     'metode_pencatatan' => $metode,
+                    'hanya_di_lab' => $this->hanyaDiLab($nama),
                     'nama' => $nama,
                     'deskripsi' => $keterangan,
                 ]);
@@ -92,6 +93,21 @@ class MasterBarangSeeder extends Seeder
             $barang->unit()->delete();
             $barang->delete();
         }
+    }
+
+    /** Alat besar/tertentu yang tidak boleh dibawa keluar laboratorium. */
+    private function hanyaDiLab(string $nama): bool
+    {
+        return in_array($nama, [
+            'Laminar Air Flow',
+            'Autoclave',
+            'Oven',
+            'Centrifuge',
+            'Elektroforesis',
+            'Water Bath',
+            'Shaker',
+            'Refrigerator',
+        ], true);
     }
 
     private function memakaiQr(string $nama): bool

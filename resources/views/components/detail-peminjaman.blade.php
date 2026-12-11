@@ -34,9 +34,13 @@
         <div>
             <dt class="text-marian-500">Tanggal</dt>
             <dd class="font-medium">
-                {{ $p->tanggal_pinjam->translatedFormat('d M Y') }} s/d {{ $p->tanggal_rencana_kembali->translatedFormat('d M Y') }}
+                {{ $p->waktuPinjam() }} s/d {{ $p->waktuRencanaKembali() }}
                 <span class="text-marian-500">({{ $p->tanggal_pinjam->diffInDays($p->tanggal_rencana_kembali) }} hari)</span>
             </dd>
+        </div>
+        <div>
+            <dt class="text-marian-500">Kategori</dt>
+            <dd class="font-medium">{{ $p->kategori_pemakaian->labelSingkat() }}</dd>
         </div>
         <div class="sm:col-span-2">
             <dt class="text-marian-500">Tujuan</dt>

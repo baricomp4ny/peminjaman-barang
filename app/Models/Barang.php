@@ -16,10 +16,12 @@ class Barang extends Model
 
     protected $table = 'barang';
 
-    protected $fillable = ['kategori_id', 'kode', 'metode_pencatatan', 'nama', 'deskripsi', 'foto'];
+    protected $fillable = ['kategori_id', 'kode', 'metode_pencatatan', 'hanya_di_lab', 'nama', 'deskripsi', 'foto'];
 
     protected $casts = [
         'metode_pencatatan' => MetodePencatatan::class,
+        // Alat besar/tertentu (mis. mikroskop) hanya boleh dipakai di dalam laboratorium
+        'hanya_di_lab' => 'boolean',
     ];
 
     public function menggunakanQr(): bool

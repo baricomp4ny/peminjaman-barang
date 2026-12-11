@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\KategoriPemakaian;
 use App\Enums\KondisiUnit;
 use App\Enums\StatusPeminjaman;
 use App\Enums\StatusUnit;
@@ -93,8 +94,11 @@ class PeminjamanSeeder extends Seeder
             'surat_peminjaman' => $surat,
             'user_id' => $user->id,
             'tujuan' => $tujuan,
+            'kategori_pemakaian' => KategoriPemakaian::Laboratorium,
             'tanggal_pinjam' => $mulai->toDateString(),
+            'jam_pinjam' => '08:00',
             'tanggal_rencana_kembali' => $selesai->toDateString(),
+            'jam_rencana_kembali' => '15:00',
             'status' => $status,
         ], $extra));
 

@@ -99,8 +99,20 @@
                 </div>
             @elseif ($p->status === StatusPeminjaman::Disetujui)
                 <div class="rounded-lg bg-indigo-50 p-5 text-sm text-indigo-800 shadow-lembut ring-1 ring-marian-100">
-                    Siap diambil mulai <strong>{{ $p->tanggal_pinjam->translatedFormat('d M Y') }}</strong>.
-                    Ajuan tidak otomatis kedaluwarsa bila belum diambil.
+                    Siap diambil mulai <strong>{{ $p->waktuPinjam() }}</strong>.
+                    @php $hariKedaluwarsa = \App\Models\Pengaturan::angka(\App\Models\Pengaturan::KEDALUWARSA_OTOMATIS_HARI); @endphp
+                    @if ($hariKedaluwarsa > 0)
+                        Otomatis kedaluwarsa bila belum diambil sampai {{ $p->tanggal_pinjam->copy()->addDays($hariKedaluwarsa)->translatedFormat('d M Y') }}.
+                    @else
+                        Tidak kedaluwarsa otomatis; tandai manual bila peminjam tidak datang.
+                    @endif
+                    @if (! today()->lt($p->tanggal_pinjam))
+                        <form method="POST" action="{{ route('admin.peminjaman.tidak-diambil', $p) }}" class="mt-3"
+                              onsubmit="return confirm('Tandai ajuan {{ $p->kode_peminjaman }} tidak diambil? Status menjadi kedaluwarsa dan peminjam diberi email.')">
+                            @csrf
+                            <x-secondary-button type="submit">Tandai tidak diambil</x-secondary-button>
+                        </form>
+                    @endif
                 </div>
             @elseif ($p->isTerlambat())
                 <div class="rounded-lg bg-red-50 p-5 text-sm text-red-800 shadow-lembut ring-1 ring-marian-100">

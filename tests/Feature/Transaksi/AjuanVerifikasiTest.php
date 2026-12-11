@@ -43,6 +43,7 @@ class AjuanVerifikasiTest extends TestCase
             'no_hp' => '081234567890',
             'unit' => 'Teknologi Rekayasa Perangkat Lunak',
             'tujuan' => 'Presentasi seminar',
+            'kategori_pemakaian' => 'laboratorium', 'jam_pinjam' => '08:00', 'jam_rencana_kembali' => '16:00',
             'setuju_syarat' => '1',
             'surat_peminjaman' => UploadedFile::fake()->create('surat.pdf', 120, 'application/pdf'),
             'tanggal_pinjam' => '2026-10-11',
@@ -218,7 +219,7 @@ class AjuanVerifikasiTest extends TestCase
         $this->assertSame('Manajemen Agribisnis', $this->peminjam->unit);
     }
 
-    public function test_form_menampilkan_17_program_studi_dan_hanya_menerima_pilihan_terdaftar(): void
+    public function test_form_menampilkan_17_program_studi_lainnya_dan_hanya_menerima_pilihan_terdaftar(): void
     {
         $this->siapkanBarang();
 
@@ -230,7 +231,8 @@ class AjuanVerifikasiTest extends TestCase
             ->getContent();
 
         $this->assertSame(1, preg_match('/<select id="unit"[^>]*>(.*?)<\/select>/s', $html, $pilihanUnit));
-        $this->assertSame(18, substr_count($pilihanUnit[1], '<option'));
+        // placeholder + 17 prodi + "Lainnya"
+        $this->assertSame(19, substr_count($pilihanUnit[1], '<option'));
         $this->ajukan(['unit' => 'Teknik Informatika'])->assertSessionHasErrors('unit');
         $this->assertSame(0, Peminjaman::count());
     }

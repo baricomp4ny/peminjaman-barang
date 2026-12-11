@@ -133,7 +133,7 @@ class PeminjamPengaturanTest extends TestCase
         $this->put('/admin/pengaturan/aturan', [
             'lama_pinjam_maks' => 14,
             'lama_penangguhan_hari' => 0,
-            'estimasi_peninjauan_hari' => 2,
+            'estimasi_peninjauan_hari' => 2, 'surat_wajib_lebih_dari_hari' => 3, 'kedaluwarsa_otomatis_hari' => 0,
             'syarat_peminjaman' => '1. Gunakan alat dengan hati-hati.
 2. Kembalikan tepat waktu.',
         ])->assertSessionHasNoErrors()->assertSessionHas('success');

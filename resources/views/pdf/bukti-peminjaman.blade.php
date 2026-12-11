@@ -41,8 +41,9 @@
                     <tr><td class="label">Program studi / unit</td><td>{{ $p->peminjam->unit ?? '-' }}</td></tr>
                     <tr><td class="label">Email / No. HP</td><td>{{ $p->peminjam->email }} / {{ $p->peminjam->no_hp ?? '-' }}</td></tr>
                     <tr><td class="label">Tujuan</td><td>{{ $p->tujuan }}</td></tr>
-                    <tr><td class="label">Tanggal pinjam</td><td>{{ $p->tanggal_pinjam->translatedFormat('l, d F Y') }}</td></tr>
-                    <tr><td class="label">Rencana kembali</td><td>{{ $p->tanggal_rencana_kembali->translatedFormat('l, d F Y') }}</td></tr>
+                    <tr><td class="label">Tanggal pinjam</td><td>{{ $p->waktuPinjam('l, d F Y') }}</td></tr>
+                    <tr><td class="label">Rencana kembali</td><td>{{ $p->waktuRencanaKembali('l, d F Y') }}</td></tr>
+                    <tr><td class="label">Kategori</td><td>{{ $p->kategori_pemakaian->labelSingkat() }}</td></tr>
                     @if ($p->diverifikasi_pada)
                         <tr><td class="label">Disetujui</td><td>{{ $p->diverifikasi_pada->translatedFormat('d F Y H:i') }} oleh {{ $p->verifikator?->name ?? '-' }}</td></tr>
                     @endif
