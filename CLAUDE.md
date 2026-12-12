@@ -111,6 +111,7 @@ Responsif, menu aktif ditandai, pesan sukses/gagal jelas.
 ## Catatan desain (Sprint 5)
 - Logika halaman scan ada di resources/js/scan-qr.js, didaftarkan via Alpine.data('halamanScan') di app.js (harus sebelum Alpine.start()).
 - Scanner USB: penangkap keydown global (ketikan < 50 ms/karakter + Enter/Tab = scan) walau fokus di luar input; antrean berurutan; debounce 2,5 detik untuk kamera & scanner (ketik manual tidak); indikator "Scanner siap".
+- Foto QR (tanpa HTTPS): tombol "Foto QR dengan kamera HP" = input file accept=image/* capture=environment → scanFoto() memperkecil foto ke 1600 px lalu Html5Qrcode.scanFile(); hasil masuk proses(..., 'foto') tanpa saringan scan ganda. Kamera langsung tetap butuh HTTPS/localhost.
 - Normalisasi kode (browser & ScanService::normalisasi): buang karakter kontrol, prefix AIM "]Xn", spasi; huruf besar; maks 100 karakter.
 - Dokumen pengujian: docs/STLC.md.
 

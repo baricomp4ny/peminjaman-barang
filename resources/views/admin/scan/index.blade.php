@@ -31,8 +31,16 @@
                         <button type="button" class="text-sm font-medium text-indigo-600 hover:text-indigo-800"
                                 x-text="kameraAktif ? 'Matikan kamera' : 'Nyalakan kamera'" @click="kameraAktif ? matikanKamera() : nyalakanKamera()"></button>
                     </div>
+                    {{-- Foto QR: membuka aplikasi kamera HP; bisa dipakai walau web tidak dibuka lewat HTTPS --}}
+                    <label class="mb-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-marian-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marian-900"
+                           :class="membacaFoto && 'pointer-events-none opacity-60'">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+                        <span x-text="membacaFoto ? 'Membaca QR…' : 'Foto QR dengan kamera HP'"></span>
+                        <input type="file" accept="image/*" capture="environment" class="sr-only" @change="scanFoto($event)">
+                    </label>
+                    <div id="pembaca-foto" class="hidden"></div>
                     <div id="pembaca-qr" class="overflow-hidden rounded-md bg-gray-900" x-show="kameraAktif"></div>
-                    <p class="text-sm text-marian-500" x-show="!kameraAktif && !pesanKamera">Kamera mati. Nyalakan untuk scan dengan kamera, atau pakai scanner USB / input manual di bawah.</p>
+                    <p class="text-sm text-marian-500" x-show="!kameraAktif && !pesanKamera">Di HP: tekan "Foto QR", potret QR unit, lalu hasilnya langsung diproses. Kamera langsung (scan terus-menerus) butuh HTTPS.</p>
                     <p class="rounded-md bg-marian-50 p-3 text-sm text-marian-800" x-show="pesanKamera" x-text="pesanKamera"></p>
                 </div>
 
