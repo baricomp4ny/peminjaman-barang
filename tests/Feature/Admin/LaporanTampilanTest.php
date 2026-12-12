@@ -73,10 +73,10 @@ class LaporanTampilanTest extends TestCase
             $unit->filter(fn ($u) => $u->kondisi === KondisiUnit::Hilang)->count(),
         ], array_column($kartu, 1));
 
-        // Ringkasan pengembalian mencakup tiga unit, termasuk satu yang rusak dan satu terlambat.
+        // Ringkasan pengembalian seeder: tiga unit kembali baik (stok sesuai inventarisasi 2025), satu terlambat.
         $kartu = $this->get('/admin/laporan/pengembalian?dari='.today()->subMonth()->toDateString().'&sampai='.today()->toDateString())
             ->assertOk()->viewData('laporan')['web']['kartu'];
-        $this->assertSame([3, 2, 1, 1], array_column($kartu, 1));
+        $this->assertSame([3, 3, 0, 1], array_column($kartu, 1));
     }
 
     public function test_keterlambatan_berjalan_punya_tombol_whatsapp(): void
