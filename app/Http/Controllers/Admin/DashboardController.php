@@ -59,27 +59,20 @@ class DashboardController extends Controller
             ->countBy(fn ($t) => Carbon::parse($t)->format('Y-m'));
         $bulan = collect(range(0, $periode - 1))->map(fn ($i) => $mulai->copy()->addMonths($i));
 
-        // 5 alat terpopuler: jumlah unit yang diserahkan
-        $populer = DB::table('peminjaman_unit')
+        // Pemakaian per alat dalam periode: unit diserahkan & jumlah transaksi (urut nama untuk seri yang seimbang)
+        $pakai = DB::table('peminjaman_unit')
             ->join('peminjaman', 'peminjaman.id', '=', 'peminjaman_unit.peminjaman_id')
             ->join('unit_barang', 'unit_barang.id', '=', 'peminjaman_unit.unit_barang_id')
             ->join('barang', 'barang.id', '=', 'unit_barang.barang_id')
             ->where('peminjaman.diserahkan_pada', '>=', $mulai)
             ->groupBy('barang.id', 'barang.nama')
-            ->selectRaw('barang.nama, COUNT(*) as unit')
-            ->orderByDesc('unit')->orderBy('barang.nama')
-            ->limit(5)->get();
-
-        // Frekuensi penggunaan: berapa kali (transaksi) tiap alat dipakai, 8 teratas
-        $frekuensi = DB::table('peminjaman_unit')
-            ->join('peminjaman', 'peminjaman.id', '=', 'peminjaman_unit.peminjaman_id')
-            ->join('unit_barang', 'unit_barang.id', '=', 'peminjaman_unit.unit_barang_id')
-            ->join('barang', 'barang.id', '=', 'unit_barang.barang_id')
-            ->where('peminjaman.diserahkan_pada', '>=', $mulai)
-            ->groupBy('barang.id', 'barang.nama')
-            ->selectRaw('barang.nama, COUNT(DISTINCT peminjaman.id) as kali')
-            ->orderByDesc('kali')->orderBy('barang.nama')
-            ->limit(8)->get();
+            ->selectRaw('barang.nama, COUNT(*) as unit, COUNT(DISTINCT peminjaman.id) as kali')
+            ->orderBy('barang.nama')->get();
+        // N alat teratas menurut satu kolom; sortByDesc stabil sehingga seri yang sama tetap urut nama
+        $teratas = fn (string $kolom, int $n) => [
+            'label' => $pakai->sortByDesc($kolom)->take($n)->pluck('nama')->values()->all(),
+            'nilai' => $pakai->sortByDesc($kolom)->take($n)->pluck($kolom)->map(fn ($v) => (int) $v)->values()->all(),
+        ];
 
         return [
             'periode' => $bulan->first()->translatedFormat('M Y').' – '.$bulan->last()->translatedFormat('M Y'),
@@ -87,14 +80,8 @@ class DashboardController extends Controller
                 'label' => $bulan->map(fn ($b) => $b->translatedFormat('M Y'))->all(),
                 'nilai' => $bulan->map(fn ($b) => $perBulan[$b->format('Y-m')] ?? 0)->all(),
             ],
-            'populer' => [
-                'label' => $populer->pluck('nama')->all(),
-                'nilai' => $populer->pluck('unit')->map(fn ($n) => (int) $n)->all(),
-            ],
-            'frekuensi' => [
-                'label' => $frekuensi->pluck('nama')->all(),
-                'nilai' => $frekuensi->pluck('kali')->map(fn ($n) => (int) $n)->all(),
-            ],
+            'populer' => $teratas('unit', 5),         // Most Borrowed Items
+            'frekuensi' => $teratas('kali', 8),       // Frekuensi penggunaan alat
         ];
     }
 }

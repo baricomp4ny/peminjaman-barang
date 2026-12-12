@@ -107,7 +107,7 @@
             </div>
         </div>
 
-        <div class="mt-6 grid items-start gap-4 md:gap-6 md:[grid-template-columns:14rem_minmax(0,1fr)] lg:[grid-template-columns:16rem_minmax(0,1fr)]">
+        <div class="mt-6 grid grid-cols-1 items-start gap-4 md:gap-6 md:[grid-template-columns:14rem_minmax(0,1fr)] lg:[grid-template-columns:16rem_minmax(0,1fr)]">
             {{-- ---------- SIDEBAR FILTER ---------- --}}
             <div x-show="filter" x-transition.opacity @click="filter = false" class="fixed inset-0 z-40 bg-marian-950/40 md:hidden" style="display: none;"></div>
             <aside class="hidden space-y-6 rounded-4xl bg-white p-4 lg:p-5 shadow-lembut ring-1 ring-marian-100 md:sticky md:top-28 md:block" :class="filter && '!fixed inset-y-0 left-0 z-50 !block w-[85%] max-w-xs overflow-y-auto !rounded-none !rounded-r-4xl'">

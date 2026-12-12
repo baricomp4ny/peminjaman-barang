@@ -22,7 +22,7 @@
             @endforeach
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-5">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
             {{-- Kiri: kamera + input manual --}}
             <div class="space-y-4 lg:col-span-2">
                 <div class="rounded-3xl bg-white p-4 shadow-lembut ring-1 ring-marian-100">
@@ -149,7 +149,7 @@
                         {{-- Daftar hasil scan --}}
                         <div class="mt-4 divide-y rounded-2xl border" x-show="dipindai.length > 0">
                             <template x-for="(u, i) in dipindai" :key="u.unit_id">
-                                <div class="grid items-center gap-2 p-3 sm:grid-cols-12">
+                                <div class="grid grid-cols-1 items-center gap-2 p-3 sm:grid-cols-12">
                                     <div class="sm:col-span-4">
                                         <span class="font-mono text-sm font-semibold" x-text="u.kode_unit"></span>
                                         <span class="block text-xs text-marian-500" x-text="u.nama"></span>

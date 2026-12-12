@@ -18,7 +18,7 @@
         @endif
     </x-admin.judul>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2">
             <x-detail-peminjaman :peminjaman="$p" :admin="true" />
         </div>

@@ -9,7 +9,7 @@
     </x-admin.judul>
 
     <div class="rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100">
-        <form method="GET" class="grid gap-2 border-b p-4 sm:grid-cols-2 lg:grid-cols-5">
+        <form method="GET" class="grid grid-cols-1 gap-2 border-b p-4 sm:grid-cols-2 lg:grid-cols-5">
             <x-text-input name="q" :value="request('q')" placeholder="Kode / nama / NIM…" />
             <x-select name="status">
                 <option value="">Semua status</option>

@@ -19,7 +19,7 @@
     </section>
 
     {{-- Info surat peminjaman + estimasi peninjauan --}}
-    <div class="mt-6 grid gap-4 lg:[grid-template-columns:minmax(0,1fr)_20rem]">
+    <div class="mt-6 grid grid-cols-1 gap-4 lg:[grid-template-columns:minmax(0,1fr)_20rem]">
         <div class="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-marian-50 p-5 ring-1 ring-marian-200">
             <div class="flex min-w-0 items-start gap-3">
                 <svg class="h-6 w-6 shrink-0 text-marian-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6M9 9h1" /></svg>
@@ -45,7 +45,7 @@
         </div>
     </div>
 
-    <div class="mt-6 grid items-start gap-6 lg:[grid-template-columns:minmax(0,1fr)_20rem]"
+    <div class="mt-6 grid grid-cols-1 items-start gap-6 lg:[grid-template-columns:minmax(0,1fr)_20rem]"
          x-data="formAjuan(@js($barisAwal), @js(old('tanggal_pinjam', $tanggalAwal)), @js(old('tanggal_rencana_kembali', $tanggalKembaliAwal)), @js($namaBarang), @js($barang->where('hanya_di_lab', true)->pluck('id')->values()), @js(old('kategori_pemakaian', \App\Enums\KategoriPemakaian::Laboratorium->value)), {{ $suratWajibHari }})"
          x-init="cekStok()">
 

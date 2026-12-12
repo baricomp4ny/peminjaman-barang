@@ -30,7 +30,7 @@
     @endif
 
     {{-- Satu panel: keterangan + rincian di kiri, QR pengambilan di kanan --}}
-    <div class="mt-6 grid overflow-hidden rounded-5xl bg-white shadow-lembut ring-1 ring-marian-100 lg:[grid-template-columns:minmax(0,1fr)_20rem]">
+    <div class="mt-6 grid grid-cols-1 overflow-hidden rounded-5xl bg-white shadow-lembut ring-1 ring-marian-100 lg:[grid-template-columns:minmax(0,1fr)_20rem]">
         <div class="p-6 sm:p-8">
             @if ($p->status === StatusPeminjaman::Disetujui)
                 <p class="border-l-4 border-marian-600 pl-4 text-sm text-marian-900">

@@ -65,4 +65,24 @@ class GrafikDashboardTest extends TestCase
         $this->assertSame(['Sep 2026', 'Okt 2026'], $grafik['bulan']['label']);
         $this->assertSame([0, 1], $grafik['bulan']['nilai']);
     }
+
+    public function test_frekuensi_laporan_diurutkan_menurut_jumlah_transaksi(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        // Mikroskop: 2 unit dalam 1 transaksi; Proyektor: 1 unit di tiap 2 transaksi (total 2 unit)
+        $mkr = $this->buatBarang('MKR', 2, 'Mikroskop');
+        $prj = $this->buatBarang('PRJ', 2, 'Proyektor');
+        $this->serahkanUnit($this->buatPeminjaman($admin, 'disetujui', '2026-10-05', '2026-10-06', [$mkr->id => 2]), ['MKR-001', 'MKR-002'], '2026-10-05 08:00');
+        $this->serahkanUnit($this->buatPeminjaman($admin, 'disetujui', '2026-10-07', '2026-10-08', [$prj->id => 1]), ['PRJ-001'], '2026-10-07 08:00');
+        $this->serahkanUnit($this->buatPeminjaman($admin, 'disetujui', '2026-10-09', '2026-10-10', [$prj->id => 1]), ['PRJ-002'], '2026-10-09 08:00');
+
+        $grafik = collect($this->actingAs($admin)->get('/admin/laporan/statistik?dari=2026-10-01&sampai=2026-10-31')
+            ->assertOk()->viewData('laporan')['grafik'])->keyBy('ref');
+
+        // Unit sama (2), jadi seri unit memakai urutan bawaan: transaksi terbanyak dulu
+        $this->assertSame(['Proyektor', 'Mikroskop'], $grafik['unit']['label']);
+        $this->assertSame([2, 2], $grafik['unit']['nilai']);
+        $this->assertSame(['Proyektor', 'Mikroskop'], $grafik['frekuensi']['label']);
+        $this->assertSame([2, 1], $grafik['frekuensi']['nilai']);
+    }
 }

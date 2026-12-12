@@ -16,7 +16,7 @@
             @csrf
             @if ($edit) @method('PUT') @endif
 
-            <div class="grid gap-4 sm:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div class="sm:col-span-2">
                     <x-input-label for="nama" value="Nama Barang *" />
                     <x-text-input id="nama" name="nama" class="mt-1 block w-full" :value="old('nama', $barang->nama)" required autofocus maxlength="150" />

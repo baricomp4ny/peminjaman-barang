@@ -21,7 +21,7 @@
                 <x-input-error :messages="$errors->get('barang_id')" class="mt-2" />
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <x-input-label for="jumlah" value="Jumlah Unit *" />
                     <x-text-input id="jumlah" type="number" name="jumlah" min="1" x-bind:max="mode[barang] === 'jumlah' ? 1000 : 50" class="mt-1 block w-full" x-model.number="jumlah" required />
@@ -40,7 +40,7 @@
                 </p>
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <x-input-label for="kondisi" value="Kondisi *" />
                     <x-select id="kondisi" name="kondisi" class="mt-1 block w-full" required>

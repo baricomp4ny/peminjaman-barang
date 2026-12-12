@@ -8,7 +8,7 @@
             @csrf
             @method('PUT')
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <x-input-label for="name" value="Nama Lengkap *" />
                     <x-text-input id="name" name="name" class="mt-1 block w-full" :value="old('name', $peminjam->name)" required autofocus maxlength="255" />

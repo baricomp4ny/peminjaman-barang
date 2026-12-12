@@ -20,7 +20,7 @@
         <div class="text-right text-sm text-marian-500">Diajukan {{ $p->created_at->translatedFormat('d M Y H:i') }}</div>
     </div>
 
-    <dl class="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+    <dl class="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
         @if ($admin)
             <div>
                 <dt class="text-marian-500">Peminjam</dt>

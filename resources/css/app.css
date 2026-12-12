@@ -14,3 +14,9 @@
 
 /* Sembunyikan elemen Alpine sebelum Alpine siap (cegah kedip) */
 [x-cloak] { display: none !important; }
+
+/* Fieldset bawaan browser tidak mau lebih sempit dari isinya (min-width: min-content), sehingga dropdown
+   dengan nama alat panjang membuat form meluber di HP. Biarkan ikut lebar kolom. */
+@layer base {
+    fieldset { min-width: 0; }
+}

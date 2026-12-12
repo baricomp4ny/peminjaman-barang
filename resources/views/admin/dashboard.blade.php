@@ -43,7 +43,7 @@
             <a href="{{ route('admin.laporan.show', 'statistik') }}" class="rounded-full px-3 py-1.5 text-sm font-bold text-marian-700 hover:bg-marian-50">Laporan lengkap →</a>
         </nav>
     </div>
-    <div class="mt-3 grid gap-6 lg:grid-cols-2 xl:grid-cols-3" x-data="grafikDashboard(@js($seriGrafik))">
+    <div class="mt-3 grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3" x-data="grafikDashboard(@js($seriGrafik))">
         @foreach ($kartuGrafik as [$ref, $judul, $sub, $satuan, $aria])
             <section class="rounded-3xl bg-white p-4 shadow-lembut ring-1 ring-marian-100">
                 <h3 class="font-semibold text-marian-900">{{ $judul }}</h3>
@@ -65,7 +65,7 @@
         @endforeach
     </div>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-3">
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
             <div class="rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100">
                 <div class="flex items-center justify-between border-b px-4 py-3">

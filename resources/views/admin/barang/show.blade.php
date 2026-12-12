@@ -9,7 +9,7 @@
         <x-link-button :href="route('admin.unit.create', ['barang_id' => $barang->id])">{{ $barang->menggunakanQr() ? '+ Tambah Unit' : '+ Tambah Stok' }}</x-link-button>
     </x-admin.judul>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div class="rounded-3xl bg-white p-6 shadow-lembut ring-1 ring-marian-100">
             @if ($barang->foto)
                 <img src="{{ Storage::url($barang->foto) }}" alt="Foto {{ $barang->nama }}" class="mb-4 aspect-video w-full rounded object-cover">
@@ -37,7 +37,7 @@
         <div class="rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100 lg:col-span-2">
             <div class="border-b px-4 py-3 font-semibold text-marian-900">{{ $barang->menggunakanQr() ? 'Unit Ber-QR' : 'Rincian Stok Berdasarkan Jumlah' }}</div>
             @if (! $barang->menggunakanQr())
-                <div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
                     @forelse ($ringkasanStok as $stok)
                         <div class="rounded-2xl bg-marian-50 p-4">
                             <div class="text-xs text-marian-600">{{ $stok->kondisi->label() }} · {{ $stok->status->label() }}</div>

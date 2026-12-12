@@ -58,7 +58,7 @@ class MasterBarangSeeder extends Seeder
                 for ($nomor = 1; $nomor <= $jumlah; $nomor++) {
                     $kondisi = $nomor <= $baik ? KondisiUnit::Baik : KondisiUnit::Rusak;
                     $unit[] = [
-                        'id' => (string) Str::ulid(),
+                        'id' => strtolower((string) Str::ulid()),
                         'barang_id' => $barang->id,
                         'kode_unit' => $metode === MetodePencatatan::Qr ? sprintf('%s-%03d', $kode, $nomor) : null,
                         'kondisi' => $kondisi->value,

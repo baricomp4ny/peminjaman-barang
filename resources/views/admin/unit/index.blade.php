@@ -8,7 +8,7 @@
     </x-admin.judul>
 
     <div class="rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100" x-data="pilihBanyak(@js($unit->pluck('id')))">
-        <form method="GET" class="grid gap-2 border-b p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <form method="GET" class="grid grid-cols-1 gap-2 border-b p-4 sm:grid-cols-2 lg:grid-cols-4">
             <x-text-input name="q" :value="request('q')" placeholder="Cari nama barang/kode unit…" />
             <x-select name="barang_id">
                 <option value="">Semua jenis barang</option>

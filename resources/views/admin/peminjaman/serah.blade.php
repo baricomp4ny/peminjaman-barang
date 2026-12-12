@@ -32,7 +32,7 @@
                         @if ($pilihan->isEmpty())
                             <p class="mt-2 text-sm text-red-600">Tidak ada unit tersedia untuk barang ini.</p>
                         @else
-                            <div class="mt-2 grid gap-2 sm:grid-cols-3">
+                            <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                                 @foreach ($pilihan as $u)
                                     <label class="flex cursor-pointer items-center gap-2 rounded-2xl border px-3 py-2 text-sm hover:bg-marian-50">
                                         <input type="checkbox" name="kode_unit[]" value="{{ $u->kode_unit }}" class="rounded border-marian-200 text-indigo-600"

@@ -47,7 +47,7 @@
 
     {{-- Grafik statistik pemakaian (Chart.js; data dari LaporanService kunci "grafik") --}}
     @if (! empty($laporan['grafik']))
-        <div class="mt-5 grid gap-5 lg:grid-cols-2 xl:grid-cols-3" x-data="grafikDashboard(@js($laporan['grafik']))">
+        <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3" x-data="grafikDashboard(@js($laporan['grafik']))">
             @foreach ($laporan['grafik'] as $g)
                 <section class="rounded-3xl bg-white p-4 shadow-lembut ring-1 ring-marian-100">
                     <h3 class="font-semibold text-marian-900">{{ $g['judul'] }}</h3>

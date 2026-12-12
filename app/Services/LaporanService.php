@@ -292,7 +292,12 @@ class LaporanService
         for ($b = $dari->copy()->startOfMonth(); $b->lte($sampai); $b->addMonth()) {
             $bulan->push($b->copy());
         }
-        $teratas = $data->where('unit', '>', 0)->take(10);
+        // Seri grafik: 10 alat teratas menurut kolom tertentu (alat tanpa pemakaian tidak ikut)
+        $seri = function (string $kolom) use ($data) {
+            $atas = $data->where('unit', '>', 0)->sortByDesc($kolom)->take(10)->values();
+
+            return ['label' => $atas->map(fn ($r) => $r['barang']->nama)->all(), 'nilai' => $atas->pluck($kolom)->all()];
+        };
 
         return [
             'kolom' => ['Peringkat', 'Kode', 'Barang', 'Kategori', 'Jumlah Transaksi', 'Unit Dipinjam', 'Keterangan'],
@@ -313,10 +318,8 @@ class LaporanService
             ],
             // Grafik (hanya tampilan web; PDF/Excel tetap tabel)
             'grafik' => [
-                ['ref' => 'unit', 'judul' => 'Barang paling sering dipinjam', 'sub' => 'Unit dipinjam, 10 teratas', 'satuan' => 'unit', 'horizontal' => true,
-                    'label' => $teratas->map(fn ($r) => $r['barang']->nama)->values()->all(), 'nilai' => $teratas->pluck('unit')->values()->all()],
-                ['ref' => 'frekuensi', 'judul' => 'Frekuensi penggunaan alat', 'sub' => 'Jumlah transaksi per alat, 10 teratas', 'satuan' => 'transaksi', 'horizontal' => true,
-                    'label' => $teratas->sortByDesc('transaksi')->map(fn ($r) => $r['barang']->nama)->values()->all(), 'nilai' => $teratas->sortByDesc('transaksi')->pluck('transaksi')->values()->all()],
+                ['ref' => 'unit', 'judul' => 'Barang paling sering dipinjam', 'sub' => 'Unit dipinjam, 10 teratas', 'satuan' => 'unit', 'horizontal' => true, ...$seri('unit')],
+                ['ref' => 'frekuensi', 'judul' => 'Frekuensi penggunaan alat', 'sub' => 'Jumlah transaksi per alat, 10 teratas', 'satuan' => 'transaksi', 'horizontal' => true, ...$seri('transaksi')],
                 ['ref' => 'bulan', 'judul' => 'Rekap pemakaian per bulan', 'sub' => 'Transaksi diserahkan dalam periode', 'satuan' => 'transaksi', 'horizontal' => false,
                     'label' => $bulan->map(fn ($b) => $b->translatedFormat('M Y'))->all(), 'nilai' => $bulan->map(fn ($b) => $perBulan[$b->format('Y-m')] ?? 0)->all()],
             ],

@@ -30,7 +30,7 @@
             </div>
         @endif
 
-        <dl class="mb-4 grid gap-3 text-sm sm:grid-cols-2">
+        <dl class="mb-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             <div><dt class="text-marian-500">Kode Unit</dt><dd class="font-mono font-medium">{{ $unit->kode_unit ?? 'Tidak memakai QR unit' }}</dd></div>
             <div><dt class="text-marian-500">Jenis Barang</dt><dd class="font-medium">{{ $unit->barang->nama }}</dd></div>
         </dl>
@@ -39,7 +39,7 @@
             @csrf
             @method('PUT')
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <x-input-label for="kondisi" value="Kondisi *" />
                     <x-select id="kondisi" name="kondisi" class="mt-1 block w-full" required :disabled="$dipinjam">

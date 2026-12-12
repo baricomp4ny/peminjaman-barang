@@ -11,7 +11,7 @@
     </x-admin.judul>
 
     <div class="max-w-3xl rounded-3xl bg-white p-6 shadow-lembut ring-1 ring-marian-100">
-        <dl class="grid gap-3 text-sm sm:grid-cols-3">
+        <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
             <div><dt class="text-marian-500">Peminjam</dt><dd class="font-medium">{{ $p->peminjam->name }}</dd></div>
             <div><dt class="text-marian-500">Rencana kembali</dt><dd class="font-medium">{{ $p->tanggal_rencana_kembali->translatedFormat('d M Y') }}</dd></div>
             <div>
@@ -45,7 +45,7 @@
                         @if ($detail->barang->menggunakanQr())
                             @foreach ($barisBarang as $u)
                                 @php $id = $u->unit_barang_id; @endphp
-                                <div class="grid items-center gap-2 p-3 sm:grid-cols-12" x-data="{ pilih: {{ old("unit.$id.pilih", '1') ? 'true' : 'false' }} }">
+                                <div class="grid grid-cols-1 items-center gap-2 p-3 sm:grid-cols-12" x-data="{ pilih: {{ old("unit.$id.pilih", '1') ? 'true' : 'false' }} }">
                                     <label class="flex items-center gap-2 sm:col-span-4">
                                         <input type="hidden" name="unit[{{ $id }}][pilih]" value="0">
                                         <input type="checkbox" name="unit[{{ $id }}][pilih]" value="1" x-model="pilih" class="rounded border-marian-200 text-indigo-600">
@@ -67,7 +67,7 @@
                                 </div>
                             @endforeach
                         @else
-                            <div class="grid items-center gap-2 p-3 sm:grid-cols-12">
+                            <div class="grid grid-cols-1 items-center gap-2 p-3 sm:grid-cols-12">
                                 <label for="jumlah-{{ $barangId }}" class="text-sm font-semibold sm:col-span-4">{{ $detail->barang->nama }} (tersisa {{ $barisBarang->count() }})</label>
                                 <x-text-input id="jumlah-{{ $barangId }}" type="number" name="barang[{{ $barangId }}][jumlah]" min="0" max="{{ $barisBarang->count() }}"
                                               class="sm:col-span-2" :value="old('barang.'.$barangId.'.jumlah', $barisBarang->count())" />
