@@ -73,7 +73,8 @@ class PeminjamanSeeder extends Seeder
         $unitSelesai = $this->serahkan($p, ['MP020-004'], ['Spatula — Besi' => 2]);
         $unitSpatula = $unitSelesai->where('barang_id', Barang::where('nama', 'Spatula — Besi')->value('id'))->values();
         $this->kembalikan($p, $unitSpatula[0], $rencana->copy()->addDays(2)->setTime(10, 0), KondisiUnit::Baik, 2);
-        $this->kembalikan($p, $unitSpatula[1], $rencana->copy()->setTime(15, 0), KondisiUnit::Rusak, 0, 'Retak saat digunakan.');
+        // Kembali baik supaya stok tetap sama dengan dokumen inventarisasi 2025 (Spatula — Besi 23 baik)
+        $this->kembalikan($p, $unitSpatula[1], $rencana->copy()->setTime(15, 0), KondisiUnit::Baik, 0);
         $this->kembalikan($p, $unitSelesai->firstWhere('kode_unit', 'MP020-004'), $rencana->copy()->setTime(15, 0), KondisiUnit::Baik, 0);
 
         $this->buat($budi, 'Persiapan praktikum aklimatisasi', $hariIni->copy()->addDays(3), $hariIni->copy()->addDays(4),
