@@ -10,6 +10,7 @@ use App\Models\Kategori;
 use App\Models\UnitBarang;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /** Inventarisasi alat Laboratorium Kultur Jaringan 2025. */
@@ -52,6 +53,7 @@ class MasterBarangSeeder extends Seeder
                     'hanya_di_lab' => $this->hanyaDiLab($nama),
                     'nama' => $nama,
                     'deskripsi' => $keterangan,
+                    'foto' => $this->salinFoto($nama, $kode),
                 ]);
 
                 $unit = [];
@@ -80,6 +82,23 @@ class MasterBarangSeeder extends Seeder
 
             Kategori::query()->whereDoesntHave('barang')->delete();
         });
+    }
+
+    /**
+     * Foto contoh per alat dasar ada di database/seeders/foto/{slug}.jpg (mis. "Erlenmeyer — 100 ml" → erlenmeyer.jpg).
+     * Disalin per kode barang supaya mengganti/menghapus foto satu ukuran tidak ikut menghapus foto ukuran lain.
+     */
+    private function salinFoto(string $nama, string $kode): ?string
+    {
+        $sumber = database_path('seeders/foto/'.Str::slug(Str::before($nama, ' — ')).'.jpg');
+        if (! is_file($sumber)) {
+            return null;
+        }
+
+        $tujuan = 'barang/'.$kode.'.jpg';
+        Storage::disk('public')->put($tujuan, file_get_contents($sumber));
+
+        return $tujuan;
     }
 
     private function hapusKatalogLamaTanpaRiwayat(): void
