@@ -9,6 +9,7 @@ use App\Models\Barang;
 use App\Models\Kategori;
 use App\Models\Pengaturan;
 use App\Services\KetersediaanService;
+use App\Support\KreditFoto;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
@@ -93,6 +94,13 @@ class KatalogController extends Controller
             'lainnya' => $lainnya,
             'stokLain' => $ketersediaan->hitung($lainnya->pluck('id')->all(), today(), today()),
             'maksHari' => Pengaturan::angka(Pengaturan::LAMA_PINJAM_MAKS),
+            'kreditFoto' => KreditFoto::untuk($barang),
         ]);
+    }
+
+    /** Daftar sumber & lisensi foto contoh alat. */
+    public function sumberFoto(): View
+    {
+        return view('peminjam.sumber-foto.index', ['kredit' => KreditFoto::semua()]);
     }
 }

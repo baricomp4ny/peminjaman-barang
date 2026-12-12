@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::name('peminjam.')->group(function () {
     Route::get('/', [Peminjam\KatalogController::class, 'index'])->name('katalog.index');
     Route::get('/katalog/{barang}', [Peminjam\KatalogController::class, 'show'])->name('katalog.show');
+    Route::get('/sumber-foto', [Peminjam\KatalogController::class, 'sumberFoto'])->name('sumber-foto');
     Route::get('/ketersediaan', Peminjam\KetersediaanController::class)->middleware('throttle:60,1')->name('ketersediaan');
 
     Route::get('/ajuan', [Peminjam\AjuanController::class, 'create'])->name('ajuan.create');

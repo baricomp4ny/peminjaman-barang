@@ -6,10 +6,18 @@
 
     {{-- Satu panel: gambar di kiri, info di kanan (angka tanpa kotak terpisah) --}}
     <div class="mt-4 grid overflow-hidden rounded-5xl bg-white shadow-lembut ring-1 ring-marian-100 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
-        <div class="relative bg-gradient-to-br from-marian-900 via-marian-700 to-marian-500 p-6">
+        <div class="relative flex flex-col bg-gradient-to-br from-marian-900 via-marian-700 to-marian-500 p-6">
             <div aria-hidden="true" class="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10"></div>
             @if ($barang->foto)
-                <img src="{{ Storage::url($barang->foto) }}" alt="{{ $barang->nama }}" class="relative aspect-[4/3] h-full w-full rounded-4xl object-cover">
+                <img src="{{ Storage::url($barang->foto) }}" alt="{{ $barang->nama }}" class="relative aspect-[4/3] min-h-0 w-full flex-1 rounded-4xl object-cover">
+                @if ($kreditFoto)
+                    {{-- Atribusi wajib untuk foto berlisensi Creative Commons --}}
+                    <p class="relative mt-3 text-xs text-marian-100">
+                        Foto ilustrasi: <a href="{{ $kreditFoto['sumber'] }}" target="_blank" rel="noopener" class="underline hover:text-white">{{ $kreditFoto['pembuat'] }}</a>,
+                        @if ($kreditFoto['lisensi_url'])<a href="{{ $kreditFoto['lisensi_url'] }}" target="_blank" rel="noopener" class="underline hover:text-white">{{ $kreditFoto['lisensi'] }}</a>@else{{ $kreditFoto['lisensi'] }}@endif,
+                        via Wikimedia Commons
+                    </p>
+                @endif
             @else
                 <div class="relative flex aspect-[4/3] h-full w-full items-center justify-center text-white">
                     <x-ikon-alat :nama="$barang->nama" class="h-32 w-32" />

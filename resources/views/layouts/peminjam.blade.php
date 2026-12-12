@@ -103,6 +103,8 @@
                 </div>
                 <div class="border-t border-white/10 px-6 py-4 text-center text-xs text-marian-300">
                     Peminjam tidak perlu login — ajukan, lalu cek status dengan kode peminjaman dan NIM.
+                    <span class="mx-1">·</span>
+                    <a href="{{ route('peminjam.sumber-foto') }}" class="underline hover:text-white">Sumber foto</a>
                 </div>
             </footer>
         </div>
