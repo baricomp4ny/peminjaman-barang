@@ -13,7 +13,7 @@ sequenceDiagram
 
     P->>UI: Buka form, isi identitas, alat, tanggal,<br/>setujui syarat, unggah surat
     UI->>C: POST /ajuan
-    C->>RQ: Validasi input (lama pinjam, maks unit,<br/>file surat, penangguhan)
+    C->>RQ: Validasi input (lama pinjam, surat bila > batas,<br/>alat khusus lab, penangguhan)
     alt Input tidak valid / sedang ditangguhkan
         RQ-->>UI: Kembali dengan pesan error
     else Valid

@@ -15,15 +15,12 @@ erDiagram
         ulid id PK
         string nama
     }
-    lokasi {
-        ulid id PK
-        string nama
-        string keterangan
-    }
     barang {
         ulid id PK
         ulid kategori_id FK
         string kode UK
+        string metode_pencatatan "qr|jumlah"
+        boolean hanya_di_lab
         string nama
         text deskripsi
         string foto
@@ -31,20 +28,23 @@ erDiagram
     unit_barang {
         ulid id PK
         ulid barang_id FK
-        ulid lokasi_id FK
-        string kode_unit UK "isi QR"
+        string kode_unit UK "nullable, isi QR"
         string kondisi "baik|rusak|hilang"
         string status "tersedia|dipinjam|perbaikan|hilang"
         date tanggal_perolehan
+        string keterangan_perolehan
     }
     peminjaman {
         ulid id PK
         string kode_peminjaman UK
         ulid user_id FK
-        string tujuan
-        string surat_peminjaman
+        text tujuan
+        string kategori_pemakaian "laboratorium|dibawa_pulang"
+        string surat_peminjaman "nullable"
         date tanggal_pinjam
+        time jam_pinjam
         date tanggal_rencana_kembali
+        time jam_rencana_kembali
         string status
         text alasan_penolakan
         ulid diverifikasi_oleh FK
@@ -86,7 +86,6 @@ erDiagram
 
     kategori ||--o{ barang : "kategori_id"
     barang ||--o{ unit_barang : "barang_id"
-    lokasi ||--o{ unit_barang : "lokasi_id"
     users ||--o{ peminjaman : "user_id"
     users |o--o{ peminjaman : "diverifikasi_oleh"
     peminjaman ||--|{ peminjaman_detail : "peminjaman_id"
