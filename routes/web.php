@@ -17,8 +17,9 @@ use Illuminate\Support\Facades\Route;
 Route::name('peminjam.')->group(function () {
     Route::get('/', [Peminjam\KatalogController::class, 'index'])->name('katalog.index');
     Route::get('/katalog/{barang}', [Peminjam\KatalogController::class, 'show'])->name('katalog.show');
-    // Tujuan QR label unit: scan dengan kamera HP → form ajuan alat itu
-    Route::get('/u/{kode}', Peminjam\PindaiUnitController::class)->where('kode', '[A-Za-z0-9-]{1,30}')->name('unit.pinjam');
+    // Tujuan QR label (scan dengan kamera HP → form ajuan alat itu): per unit & per jenis alat
+    Route::get('/u/{kode}', [Peminjam\PindaiQrController::class, 'unit'])->where('kode', '[A-Za-z0-9-]{1,30}')->name('unit.pinjam');
+    Route::get('/a/{kode}', [Peminjam\PindaiQrController::class, 'jenis'])->where('kode', '[A-Za-z0-9]{1,10}')->name('jenis.pinjam');
     Route::get('/sumber-foto', [Peminjam\KatalogController::class, 'sumberFoto'])->name('sumber-foto');
     Route::get('/ketersediaan', Peminjam\KetersediaanController::class)->middleware('throttle:60,1')->name('ketersediaan');
 
@@ -54,6 +55,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     // QR unit & cetak label (didaftarkan sebelum resource agar "label" tidak dianggap {unit})
     Route::get('/unit/label', [Admin\QrController::class, 'label'])->name('unit.label');
+    Route::get('/label-jenis', [Admin\QrController::class, 'labelJenis'])->name('label-jenis');
     Route::get('/unit/{unit}/qr', [Admin\QrController::class, 'unit'])->name('unit.qr');
 
     // Data Barang & Data Peminjam

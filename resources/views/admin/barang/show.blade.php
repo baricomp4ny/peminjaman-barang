@@ -5,6 +5,7 @@
         @if ($barang->menggunakanQr())
             <x-link-button variant="secondary" :href="route('admin.unit.label', ['barang_id' => $barang->id])" target="_blank">Cetak Label QR</x-link-button>
         @endif
+        <x-link-button variant="secondary" :href="route('admin.label-jenis', ['barang' => [$barang->id]])" target="_blank">QR Rak (Scan untuk Pinjam)</x-link-button>
         <x-link-button variant="secondary" :href="route('admin.barang.edit', $barang)">Ubah</x-link-button>
         <x-link-button :href="route('admin.unit.create', ['barang_id' => $barang->id])">{{ $barang->menggunakanQr() ? '+ Tambah Unit' : '+ Tambah Stok' }}</x-link-button>
     </x-admin.judul>

@@ -54,6 +54,10 @@ class ScanService
         if ($kode === '') {
             throw new PeminjamanException('Kode kosong. Scan QR atau ketik kodenya.');
         }
+        // QR jenis alat (…/a/{kode}) di rak/wadah ditujukan untuk peminjam, bukan untuk serah-terima
+        if (preg_match('~^HTTPS?://\S*/A/[A-Z0-9]+/?$~', $kode)) {
+            throw new PeminjamanException('Ini QR jenis alat (label rak/wadah untuk peminjam). Scan QR kode peminjaman atau QR unit; alat berdasarkan jumlah diisi jumlahnya di form.');
+        }
         if (mb_strlen($kode) > self::MAKS_PANJANG_KODE) {
             throw new PeminjamanException('Kode terlalu panjang ('.mb_strlen($kode).' karakter). Pastikan yang di-scan adalah QR dari aplikasi ini.');
         }
