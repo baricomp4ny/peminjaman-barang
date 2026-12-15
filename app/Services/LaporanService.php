@@ -318,9 +318,9 @@ class LaporanService
             ],
             // Grafik (hanya tampilan web; PDF/Excel tetap tabel)
             'grafik' => [
-                ['ref' => 'unit', 'judul' => 'Barang paling sering dipinjam', 'sub' => 'Unit dipinjam, 10 teratas', 'satuan' => 'unit', 'horizontal' => true, ...$seri('unit')],
-                ['ref' => 'frekuensi', 'judul' => 'Frekuensi penggunaan alat', 'sub' => 'Jumlah transaksi per alat, 10 teratas', 'satuan' => 'transaksi', 'horizontal' => true, ...$seri('transaksi')],
-                ['ref' => 'bulan', 'judul' => 'Rekap pemakaian per bulan', 'sub' => 'Transaksi diserahkan dalam periode', 'satuan' => 'transaksi', 'horizontal' => false,
+                ['ref' => 'unit', 'judul' => 'Barang paling sering dipinjam', 'sub' => 'Unit dipinjam, 10 teratas', 'satuan' => 'unit', 'jenis' => 'batang', 'horizontal' => true, ...$seri('unit')],
+                ['ref' => 'frekuensi', 'judul' => 'Frekuensi penggunaan alat', 'sub' => 'Jumlah transaksi per alat, 10 teratas', 'satuan' => 'transaksi', 'jenis' => 'batang', 'horizontal' => false, ...$seri('transaksi')],
+                ['ref' => 'bulan', 'judul' => 'Rekap pemakaian per bulan', 'sub' => 'Transaksi diserahkan dalam periode', 'satuan' => 'transaksi', 'jenis' => 'area', 'horizontal' => false,
                     'label' => $bulan->map(fn ($b) => $b->translatedFormat('M Y'))->all(), 'nilai' => $bulan->map(fn ($b) => $perBulan[$b->format('Y-m')] ?? 0)->all()],
             ],
             'web' => $this->web(

@@ -22,14 +22,14 @@
     {{-- Grafik pemakaian (Chart.js, resources/js/grafik-dashboard.js); tabel di <details> sebagai alternatif teks --}}
     @php
         $seriGrafik = [
-            ['ref' => 'bulan', 'label' => $grafik['bulan']['label'], 'nilai' => $grafik['bulan']['nilai'], 'horizontal' => false, 'satuan' => 'transaksi'],
-            ['ref' => 'populer', 'label' => $grafik['populer']['label'], 'nilai' => $grafik['populer']['nilai'], 'horizontal' => true, 'satuan' => 'unit'],
-            ['ref' => 'frekuensi', 'label' => $grafik['frekuensi']['label'], 'nilai' => $grafik['frekuensi']['nilai'], 'horizontal' => true, 'satuan' => 'kali dipakai'],
+            ['ref' => 'bulan', 'label' => $grafik['bulan']['label'], 'nilai' => $grafik['bulan']['nilai'], 'jenis' => 'area', 'horizontal' => false, 'satuan' => 'transaksi'],
+            ['ref' => 'populer', 'label' => $grafik['populer']['label'], 'nilai' => $grafik['populer']['nilai'], 'jenis' => 'batang', 'horizontal' => true, 'satuan' => 'unit'],
+            ['ref' => 'frekuensi', 'label' => $grafik['frekuensi']['label'], 'nilai' => $grafik['frekuensi']['nilai'], 'jenis' => 'batang', 'horizontal' => false, 'satuan' => 'kali dipakai'],
         ];
         $kartuGrafik = [
-            ['bulan', 'Jumlah peminjaman per bulan', 'Transaksi yang diserahkan', 'transaksi', 'Grafik batang jumlah peminjaman per bulan'],
-            ['populer', 'Most Borrowed Items', '5 alat dengan unit terbanyak dipinjam', 'unit', 'Grafik batang lima alat paling sering dipinjam'],
-            ['frekuensi', 'Frekuensi penggunaan alat', 'Berapa kali tiap alat dipakai (transaksi), 8 teratas', 'kali', 'Grafik batang frekuensi penggunaan alat'],
+            ['bulan', 'Jumlah peminjaman per bulan', 'Transaksi yang diserahkan', 'transaksi', 'Grafik area jumlah peminjaman per bulan'],
+            ['populer', 'Most Borrowed Items', '5 alat dengan unit terbanyak dipinjam', 'unit', 'Grafik batang horizontal lima alat paling sering dipinjam'],
+            ['frekuensi', 'Frekuensi penggunaan alat', 'Berapa kali tiap alat dipakai (transaksi), 8 teratas', 'kali', 'Grafik batang vertikal frekuensi penggunaan alat'],
         ];
     @endphp
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
