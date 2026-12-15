@@ -15,13 +15,19 @@ const MAKS_PANJANG_KODE = 100;
 const JEDA_SCAN_GANDA_MS = 2500;
 const BATAS_WAKTU_MS = 8000;
 
-/** Bersihkan kode hasil scan: karakter kontrol, spasi, prefix simbologi AIM (mis. "]Q1"). */
+/**
+ * Bersihkan kode hasil scan: karakter kontrol, spasi, prefix simbologi AIM (mis. "]Q1").
+ * QR label baru berisi alamat …/u/{kode} → ambil kodenya saja (sama dengan ScanService::normalisasi).
+ */
 export function bersihkanKode(kode) {
-    return String(kode ?? '')
+    const bersih = String(kode ?? '')
         .replace(/[\u0000-\u001F\u007F]/g, '')
         .trim()
         .replace(/^\][A-Za-z]\d/, '')
         .trim();
+    const alamat = bersih.match(/^https?:\/\/\S*\/u\/([A-Za-z0-9-]+)\/?(?:[?#].*)?$/i);
+
+    return alamat ? alamat[1] : bersih;
 }
 
 /** Foto kamera HP (bisa 12 MP) diperkecil ke sisi terpanjang 1600 px supaya QR cepat & andal terbaca. */

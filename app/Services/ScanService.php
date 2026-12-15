@@ -38,6 +38,10 @@ class ScanService
         // Scanner USB kadang ikut mengirim CR/LF/Tab, karakter kontrol, atau prefix simbologi AIM (mis. "]Q1")
         $kode = preg_replace('/[\x00-\x1F\x7F]/u', '', $kode) ?? '';
         $kode = preg_replace('/^\][A-Za-z]\d/', '', trim($kode)) ?? '';
+        // QR label baru berisi alamat …/u/{kode}: ambil kodenya saja (label lama berisi kode langsung)
+        if (preg_match('~^https?://\S*/u/([A-Za-z0-9-]+)/?(?:[?#].*)?$~i', $kode, $m)) {
+            $kode = $m[1];
+        }
 
         return strtoupper(trim($kode));
     }

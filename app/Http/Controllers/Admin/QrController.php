@@ -19,7 +19,7 @@ class QrController extends Controller
 
         // Ukuran dibatasi agar tidak bisa diminta gambar raksasa
         $ukuran = max(80, min(600, (int) request('ukuran', 240)));
-        $response = response($qr->svg($unit->kode_unit, $ukuran))
+        $response = response($qr->svg($qr->isiUnit($unit->kode_unit), $ukuran))
             ->header('Content-Type', 'image/svg+xml')
             ->header('Cache-Control', 'private, max-age=86400');
 
@@ -43,7 +43,7 @@ class QrController extends Controller
             ->get();
 
         // SVG dibuat sekali per unit di server, lalu disisipkan langsung (tidak perlu request gambar per label)
-        $svg = $unit->mapWithKeys(fn ($u) => [$u->id => $qr->svg($u->kode_unit, 140)]);
+        $svg = $unit->mapWithKeys(fn ($u) => [$u->id => $qr->svg($qr->isiUnit($u->kode_unit), 140)]);
 
         return view('admin.unit.label', [
             'unit' => $unit,
