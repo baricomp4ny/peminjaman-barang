@@ -73,8 +73,9 @@ class StatusController extends Controller
     {
         $p = Peminjaman::with('peminjam')->where('kode_peminjaman', $request->kode)->first();
 
-        // Pesan sama untuk kode salah maupun NIM salah agar data tidak bisa ditebak
-        if (! $p || $p->peminjam->nomor_identitas !== $request->nomor_identitas) {
+        // Pesan sama untuk kode salah maupun NIM salah agar data tidak bisa ditebak.
+        // NIM dibandingkan tanpa membedakan huruf besar/kecil (sama seperti pencocokan di form ajuan).
+        if (! $p || strcasecmp((string) $p->peminjam->nomor_identitas, $request->nomor_identitas) !== 0) {
             return back()->withInput()->withErrors(['kode' => 'Kode peminjaman atau nomor identitas tidak cocok.']);
         }
 

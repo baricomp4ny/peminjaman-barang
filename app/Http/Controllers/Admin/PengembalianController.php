@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\KondisiUnit;
 use App\Enums\StatusPeminjaman;
 use App\Exceptions\PeminjamanException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PengembalianRequest;
 use App\Models\Peminjaman;
 use App\Services\KeterlambatanService;
+use App\Services\KetersediaanService;
 use App\Services\PeminjamanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
@@ -31,7 +33,7 @@ class PengembalianController extends Controller
         ]);
     }
 
-    public function store(PengembalianRequest $request, Peminjaman $peminjaman, PeminjamanService $service): RedirectResponse
+    public function store(PengembalianRequest $request, Peminjaman $peminjaman, PeminjamanService $service, KetersediaanService $ketersediaan): RedirectResponse
     {
         $unit = $request->unitDipilih();
         $jumlahBarang = $request->jumlahBarangDipilih();
@@ -55,8 +57,14 @@ class PengembalianController extends Controller
 
         $pesan = "{$peminjaman->kode_peminjaman}: {$pesan}";
 
-        return $request->boolean('dari_scan')
-            ? redirect()->route('admin.scan.index', ['mode' => 'kembali'])->with('success', $pesan)
-            : redirect()->route('admin.peminjaman.show', $peminjaman)->with('success', $pesan);
+        // Unit yang kembali rusak/hilang bisa membuat ajuan lain yang sudah disetujui kekurangan stok
+        $rusak = $hasil->filter(fn ($row) => $row->kondisi_kembali !== KondisiUnit::Baik)->pluck('unitBarang.barang_id')->unique()->values()->all();
+        $peringatan = $ketersediaan->peringatanKekurangan($rusak);
+
+        return ($request->boolean('dari_scan')
+            ? redirect()->route('admin.scan.index', ['mode' => 'kembali'])
+            : redirect()->route('admin.peminjaman.show', $peminjaman))
+            ->with('success', $pesan)
+            ->with('error', $peringatan);
     }
 }

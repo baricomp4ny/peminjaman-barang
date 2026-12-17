@@ -24,10 +24,12 @@ use App\Notifications\PengingatJatuhTempo;
 use App\Notifications\PengingatPengembalian;
 use App\Notifications\PengingatTerlambat;
 use Carbon\CarbonInterface;
+use Illuminate\Notifications\Notification as BaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 /**
  * Semua perubahan status peminjaman lewat service ini, masing-masing di dalam DB::transaction.
@@ -84,12 +86,9 @@ class PeminjamanService
             return $peminjaman;
         });
 
-        Notification::send(
-            User::admin()->aktif()->get(),
-            new AjuanBaru($peminjaman)
-        );
+        $this->beriTahu(User::admin()->aktif()->get(), new AjuanBaru($peminjaman));
         // Peminjam tidak login → bukti ajuan & kode dikirim ke email
-        $peminjam->notify(new AjuanTerkirim($peminjaman));
+        $this->beriTahu($peminjam, new AjuanTerkirim($peminjaman));
 
         return $peminjaman;
     }
@@ -107,6 +106,13 @@ class PeminjamanService
     {
         DB::transaction(function () use ($peminjaman, $admin) {
             $p = $this->kunci($peminjaman, [StatusPeminjaman::Menunggu]);
+
+            // Rentang tanggal sudah lewat seluruhnya: bila disetujui & diserahkan, pinjaman langsung "terlambat"
+            if ($p->tanggal_rencana_kembali->lt(today())) {
+                throw new PeminjamanException('Rentang tanggal ajuan ini sudah lewat ('.$p->tanggal_pinjam->translatedFormat('d M Y').' s/d '
+                    .$p->tanggal_rencana_kembali->translatedFormat('d M Y').'). Tolak ajuan dan minta peminjam mengajukan ulang dengan tanggal baru.');
+            }
+
             $permintaan = $p->detail->pluck('jumlah', 'barang_id')->all();
 
             // Kunci baris barang: dua admin yang menyetujui barang sama harus antre
@@ -129,7 +135,7 @@ class PeminjamanService
         });
 
         $peminjaman->refresh();
-        $peminjaman->peminjam->notify(new AjuanDisetujui($peminjaman));
+        $this->beriTahu($peminjaman->peminjam, new AjuanDisetujui($peminjaman));
 
         return $peminjaman;
     }
@@ -150,7 +156,7 @@ class PeminjamanService
         });
 
         $peminjaman->refresh();
-        $peminjaman->peminjam->notify(new AjuanDitolak($peminjaman));
+        $this->beriTahu($peminjaman->peminjam, new AjuanDitolak($peminjaman));
 
         return $peminjaman;
     }
@@ -190,7 +196,7 @@ class PeminjamanService
         });
 
         $peminjaman->refresh();
-        $peminjaman->peminjam->notify(new AjuanKedaluwarsa($peminjaman));
+        $this->beriTahu($peminjaman->peminjam, new AjuanKedaluwarsa($peminjaman));
 
         return $peminjaman;
     }
@@ -263,13 +269,22 @@ class PeminjamanService
         }
     }
 
-    /** Barang tidak boleh diserahkan sebelum tanggal pinjam. Tidak ada batas kedaluwarsa pengambilan. */
+    /**
+     * Barang hanya bisa diserahkan dari tanggal pinjam sampai tanggal rencana kembali.
+     * Setelah tanggal rencana kembali lewat, serah-terima akan langsung tercatat "terlambat"
+     * (peminjam terblokir & kena penangguhan), jadi ditolak: admin menandai "tidak diambil".
+     */
     public function cekJendelaSerah(Peminjaman $peminjaman, ?CarbonInterface $hariIni = null): void
     {
         $hariIni = Carbon::parse($hariIni ?? today())->startOfDay();
 
         if ($hariIni->lt($peminjaman->tanggal_pinjam)) {
             throw new PeminjamanException('Barang belum bisa diambil sebelum tanggal pinjam ('.$peminjaman->tanggal_pinjam->translatedFormat('d F Y').').');
+        }
+
+        if ($hariIni->gt($peminjaman->tanggal_rencana_kembali)) {
+            throw new PeminjamanException('Tanggal rencana kembali ('.$peminjaman->tanggal_rencana_kembali->translatedFormat('d F Y')
+                .') sudah lewat, jadi barang tidak bisa diserahkan lagi. Klik "Tandai tidak diambil" lalu minta peminjam mengajukan ulang.');
         }
     }
 
@@ -459,7 +474,7 @@ class PeminjamanService
         });
 
         $peminjaman->refresh();
-        $peminjaman->peminjam->notify(new PengembalianDicatat($peminjaman, $dikembalikan));
+        $this->beriTahu($peminjaman->peminjam, new PengembalianDicatat($peminjaman, $dikembalikan));
 
         return $dikembalikan;
     }
@@ -493,8 +508,7 @@ class PeminjamanService
                         ? null : new PengingatTerlambat($p, $hariIni, -$selisih),
                 };
 
-                if ($notifikasi) {
-                    $p->peminjam->notify($notifikasi);
+                if ($notifikasi && $this->beriTahu($p->peminjam, $notifikasi)) {
                     $jumlah++;
                 }
             });
@@ -503,6 +517,26 @@ class PeminjamanService
     }
 
     // ------------------------------------------------------------------
+
+    /**
+     * Kirim notifikasi tanpa menggagalkan proses: data sudah tersimpan saat fungsi ini dipanggil,
+     * jadi kegagalan email (mis. SMTP mati) cukup dicatat di log, bukan menjadi halaman error 500
+     * (yang membuat peminjam mengira ajuannya gagal lalu mengirim ulang).
+     *
+     * @return bool true bila terkirim
+     */
+    private function beriTahu(mixed $penerima, BaseNotification $notifikasi): bool
+    {
+        try {
+            Notification::send($penerima, $notifikasi);
+
+            return true;
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
 
     /** Kunci baris peminjaman dan pastikan statusnya sesuai sebelum diubah. */
     private function kunci(Peminjaman $peminjaman, array $statusBoleh): Peminjaman

@@ -679,3 +679,18 @@ Hasil terakhir: **208 tes lulus**.
 
 Hasil terakhir: **209 tes lulus**.
 
+
+## 16. Audit bug (17 Des 2026)
+
+| ID | Temuan | Tingkat | Perbaikan | Tes |
+|---|---|---|---|---|
+| AB-01 | Ajuan menunggu yang rentang tanggalnya sudah lewat tetap bisa disetujui dan diserahkan → pinjaman langsung "terlambat", peminjam terblokir & kena penangguhan | Sedang–Tinggi | `setujui()` menolak bila tanggal rencana kembali < hari ini; `cekJendelaSerah()` menolak serah-terima setelah tanggal rencana kembali (admin memakai "Tandai tidak diambil") | AuditBug17DesTest |
+| AB-02 | Email gagal terkirim (SMTP mati) menghasilkan error 500 padahal data sudah tersimpan → peminjam mengirim ulang, ajuan ganda | Sedang | `PeminjamanService::beriTahu()`: notifikasi dikirim dalam try/catch, kegagalan dicatat di log | AuditBug17DesTest |
+| AB-03 | Cek status membedakan huruf besar/kecil NIM (j0301… ditolak), padahal form ajuan tidak | Rendah–Sedang | `strcasecmp` di StatusController::cek | AuditBug17DesTest |
+| AB-04 | Kode jenis barang "PJM" diterima → unit PJM-001 dibaca halaman scan sebagai kode peminjaman | Rendah | BarangRequest menolak kode PJM | AuditBug17DesTest |
+| AB-05 | Unit diubah ke perbaikan/hilang (atau kembali rusak) tanpa peringatan ajuan disetujui yang jadi kekurangan stok | Rendah | `KetersediaanService::peringatanKekurangan()` → pesan merah berisi kode ajuan terdampak di ubah unit & pengembalian | AuditBug17DesTest |
+| AB-06 | Pengembalian dari halaman scan memakai tanggal saat halaman dibuka (lewat tengah malam tercatat kemarin) | Rendah | PengembalianRequest: `dari_scan=1` → tanggal kembali = hari ini (server) | AuditBug17DesTest |
+
+Juga diperiksa: N+1 di semua halaman GET (Model::preventLazyLoading) — tidak ada; penguncian transaksi setujui/serah/kembali/batal — aman.
+
+Hasil terakhir: **264 tes lulus**.

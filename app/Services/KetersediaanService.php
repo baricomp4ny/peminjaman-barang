@@ -5,11 +5,13 @@ namespace App\Services;
 use App\Enums\KondisiUnit;
 use App\Enums\StatusPeminjaman;
 use App\Enums\StatusUnit;
+use App\Models\Peminjaman;
 use App\Models\PeminjamanDetail;
 use App\Models\PeminjamanUnit;
 use App\Models\UnitBarang;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Menghitung sisa unit per jenis barang pada suatu rentang tanggal.
@@ -108,5 +110,47 @@ class KetersediaanService
             ->filter(fn ($jumlah, $barangId) => $jumlah > $stok[$barangId]['sisa'])
             ->map(fn ($jumlah, $barangId) => $stok[$barangId]['sisa'])
             ->all();
+    }
+
+    /**
+     * Ajuan "disetujui" (belum lewat) yang stoknya tidak lagi cukup untuk jenis barang ini,
+     * mis. setelah unit diubah ke perbaikan/hilang atau dikembalikan rusak.
+     * Tiap ajuan dicek tanpa dirinya sendiri: sisa untuk rentangnya < jumlah yang dipesan.
+     *
+     * @param  array<string>  $barangIds
+     * @return Collection<int, Peminjaman>
+     */
+    public function ajuanKekurangan(array $barangIds): Collection
+    {
+        if ($barangIds === []) {
+            return collect();
+        }
+
+        return Peminjaman::with('detail.barang')
+            ->where('status', StatusPeminjaman::Disetujui)
+            ->whereDate('tanggal_rencana_kembali', '>=', today()->toDateString())
+            ->whereHas('detail', fn ($q) => $q->whereIn('barang_id', $barangIds))
+            ->orderBy('tanggal_pinjam')
+            ->get()
+            ->filter(fn (Peminjaman $p) => $this->kekurangan(
+                $p->detail->whereIn('barang_id', $barangIds)->pluck('jumlah', 'barang_id')->all(),
+                $p->tanggal_pinjam,
+                $p->tanggal_rencana_kembali,
+                $p->id,
+            ) !== [])
+            ->values();
+    }
+
+    /** Pesan peringatan untuk admin, atau null bila tidak ada ajuan yang terdampak. */
+    public function peringatanKekurangan(array $barangIds): ?string
+    {
+        $ajuan = $this->ajuanKekurangan($barangIds);
+        if ($ajuan->isEmpty()) {
+            return null;
+        }
+
+        return 'Perhatian: stok tidak lagi cukup untuk ajuan yang sudah disetujui: '
+            .$ajuan->map(fn (Peminjaman $p) => $p->kode_peminjaman.' ('.$p->tanggal_pinjam->translatedFormat('d M Y').')')->join(', ')
+            .'. Hubungi peminjam, siapkan unit pengganti, atau tandai tidak diambil.';
     }
 }

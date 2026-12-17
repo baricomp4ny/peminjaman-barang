@@ -17,6 +17,15 @@ class PengembalianRequest extends FormRequest
         return $this->user()?->isAdmin() ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        // Dari halaman scan: pengembalian dicatat saat itu juga, jadi tanggalnya selalu hari ini menurut server.
+        // (Tanggal di halaman scan diambil saat halaman dibuka; bila lewat tengah malam akan tercatat kemarin.)
+        if ($this->boolean('dari_scan')) {
+            $this->merge(['tanggal_kembali' => today()->toDateString()]);
+        }
+    }
+
     public function rules(): array
     {
         return [

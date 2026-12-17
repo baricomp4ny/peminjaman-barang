@@ -215,3 +215,11 @@ Responsif, menu aktif ditandai, pesan sukses/gagal jelas.
 - Jadwal admin: balok menampilkan jam; bilah atas admin z-[25] supaya tidak tertimpa kolom unit yang sticky saat digulir di HP.
 - Dashboard: ?periode=3|6|12 (DashboardController::PERIODE, default 6); grafik per bulan, Most Borrowed Items (unit), Frekuensi penggunaan alat (transaksi). Laporan Statistik: kunci "grafik" di LaporanService (web saja) — paling sering dipinjam, frekuensi, rekap per bulan. resources/js/grafik-dashboard.js = grafik generik [{ref,label,nilai,jenis,horizontal,satuan}]. Jenis grafik (disetujui 15 Des 2026): per bulan = area/garis (jenis 'area', monotone), Most Borrowed = batang horizontal, Frekuensi = batang vertikal (label sumbu dipendekkan, nama lengkap di tooltip).
 - Node/npm Laragon: C:\laragon\bin\nodejs\node-v18 (tambahkan ke PATH untuk `npm run build`).
+
+## Catatan desain (audit bug 17 Des 2026, disetujui)
+- Ajuan yang tanggal rencana kembalinya sudah lewat tidak bisa disetujui; serah-terima hanya dari tanggal pinjam s/d tanggal rencana kembali (setelah itu: "Tandai tidak diambil").
+- Semua notifikasi lewat PeminjamanService::beriTahu() (try/catch + report): email gagal tidak membatalkan/menggagalkan proses yang sudah tersimpan.
+- Cek status: NIM tidak peka huruf besar/kecil. Kode jenis barang "PJM" dicadangkan (ditolak).
+- KetersediaanService::peringatanKekurangan(): peringatan (flash error) bila ubah unit / pengembalian rusak membuat ajuan disetujui kekurangan stok; perubahan tetap disimpan.
+- Pengembalian dari halaman scan (dari_scan=1) selalu bertanggal hari ini menurut server.
+- Tes: tests/Feature/AuditBug17DesTest.php; log di docs/STLC.md bagian 16.

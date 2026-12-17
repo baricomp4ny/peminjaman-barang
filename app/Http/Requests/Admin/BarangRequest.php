@@ -30,7 +30,8 @@ class BarangRequest extends FormRequest
     {
         return [
             'kategori_id' => ['required', 'ulid', 'exists:kategori,id'],
-            'kode' => ['required', 'regex:/^[A-Z0-9]{2,5}$/', Rule::unique('barang', 'kode')->ignore($this->route('barang'))],
+            // "PJM" dicadangkan: unit PJM-001 akan dibaca halaman scan sebagai kode peminjaman (PJM-…)
+            'kode' => ['required', 'regex:/^[A-Z0-9]{2,5}$/', Rule::notIn(['PJM']), Rule::unique('barang', 'kode')->ignore($this->route('barang'))],
             'metode_pencatatan' => ['required', Rule::enum(MetodePencatatan::class)],
             'hanya_di_lab' => ['boolean'],
             'nama' => ['required', 'string', 'max:150'],
@@ -73,6 +74,7 @@ class BarangRequest extends FormRequest
     {
         return [
             'kode.regex' => 'Kode barang harus 2–5 karakter huruf/angka, misal PRJ atau BG500.',
+            'kode.not_in' => 'Kode PJM dipakai untuk kode peminjaman. Pilih kode lain.',
         ];
     }
 }

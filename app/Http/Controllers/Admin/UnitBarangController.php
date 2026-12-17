@@ -13,6 +13,7 @@ use App\Http\Requests\Admin\UnitBarangStoreRequest;
 use App\Http\Requests\Admin\UnitBarangUpdateRequest;
 use App\Models\Barang;
 use App\Models\UnitBarang;
+use App\Services\KetersediaanService;
 use App\Services\KodeUnitService;
 use App\Services\KondisiUnitService;
 use Illuminate\Http\RedirectResponse;
@@ -103,7 +104,7 @@ class UnitBarangController extends Controller
         ]);
     }
 
-    public function update(UnitBarangUpdateRequest $request, UnitBarang $unit, KondisiUnitService $kondisiUnit): RedirectResponse
+    public function update(UnitBarangUpdateRequest $request, UnitBarang $unit, KondisiUnitService $kondisiUnit, KetersediaanService $ketersediaan): RedirectResponse
     {
         $data = $request->validated();
 
@@ -115,7 +116,9 @@ class UnitBarangController extends Controller
         });
 
         return redirect()->route('admin.barang.show', $unit->barang_id)
-            ->with('success', ($unit->kode_unit ? "Unit {$unit->kode_unit}" : "Stok {$unit->barang->nama}").' berhasil diperbarui.');
+            ->with('success', ($unit->kode_unit ? "Unit {$unit->kode_unit}" : "Stok {$unit->barang->nama}").' berhasil diperbarui.')
+            // Unit rusak/hilang bisa membuat ajuan yang sudah disetujui kekurangan stok: beri tahu admin
+            ->with('error', $ketersediaan->peringatanKekurangan([$unit->barang_id]));
     }
 
     /** Tombol "Perbaikan selesai": unit rusak kembali baik & tersedia. */
