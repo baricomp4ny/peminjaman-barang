@@ -14,7 +14,11 @@ sequenceDiagram
     JS->>C: POST /admin/scan/cari (AJAX)
     C->>SC: cari(kode, mode serah)
     SC->>DB: Ambil peminjaman berstatus disetujui
-    SC-->>JS: Identitas peminjam + daftar alat yang diajukan
+    alt Belum tanggal pinjam / tanggal rencana kembali sudah lewat
+        SC-->>JS: Pesan gagal (lewat tanggal: "Tandai tidak diambil")
+    else Dalam rentang tanggal
+        SC-->>JS: Identitas peminjam + daftar alat yang diajukan
+    end
     A->>A: Cocokkan kartu identitas asli
 
     loop Setiap unit alat

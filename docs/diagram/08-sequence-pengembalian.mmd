@@ -21,7 +21,8 @@ sequenceDiagram
         JS->>C: POST /admin/scan/cek-unit
         C-->>JS: Valid / tidak
     end
-    A->>JS: Pilih kondisi tiap unit (baik/rusak/hilang),<br/>catatan, tanggal kembali
+    A->>JS: Pilih kondisi tiap unit (baik/rusak/hilang)<br/>dan catatan
+    Note over JS,S: Dari halaman scan, tanggal kembali<br/>otomatis hari ini (jam server)
     JS->>S: POST pengembalian (unit + kondisi)
     activate S
     S->>DB: BEGIN TRANSACTION + kunci peminjaman
@@ -38,4 +39,8 @@ sequenceDiagram
     S->>DB: COMMIT
     S->>M: Email PengembalianDicatat<br/>(+ tanggal boleh mengajukan lagi bila terlambat)
     deactivate S
+    opt Ada unit rusak/hilang
+        S->>DB: Cek ajuan disetujui yang jadi kekurangan stok
+        S-->>JS: Peringatan berisi kode ajuan terdampak
+    end
     S-->>JS: Pesan sukses

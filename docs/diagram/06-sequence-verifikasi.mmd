@@ -15,6 +15,10 @@ sequenceDiagram
         C->>S: setujui(peminjaman, admin)
         activate S
         S->>DB: BEGIN TRANSACTION + kunci baris ajuan
+        alt Tanggal rencana kembali sudah lewat
+            S-->>C: PeminjamanException
+            C-->>UI: Pesan "rentang tanggal sudah lewat"<br/>(tolak, peminjam mengajukan ulang)
+        end
         S->>K: kekurangan(permintaan, rentang tanggal)
         Note over S,K: Cek ULANG ketersediaan di dalam transaksi
         K->>DB: Hitung pemakaian yang bertabrakan
@@ -26,6 +30,7 @@ sequenceDiagram
             S->>DB: status = disetujui,<br/>diverifikasi_oleh, diverifikasi_pada
             S->>DB: COMMIT
             S->>M: Email AjuanDisetujui + lampiran<br/>Bukti Peminjaman (PDF)
+            Note over S,M: Email gagal tidak membatalkan<br/>persetujuan (dicatat di log)
             S-->>C: OK
             C-->>UI: Pesan sukses
         end
