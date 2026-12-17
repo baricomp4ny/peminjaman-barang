@@ -538,7 +538,7 @@ php artisan schedule:work                                 # menjalankan jadwal s
 
 ## 7. Tes Otomatis (Feature Test)
 
-Jalankan: `php artisan test` (database terpisah `peminjaman_barang_test`). Hasil terakhir (refactor ULID + Enum): **189 tes lulus (1021 assertion)**.
+Jalankan: `php artisan test` (database terpisah `peminjaman_barang_test`). Hasil terakhir (17 Des 2026, setelah audit bug): **264 tes lulus (1581 assertion)**. Tabel di bawah adalah rincian awal; kelas tes yang ditambahkan kemudian dicatat di bagian 10–16.
 
 | Kelas tes | Jumlah | Cakupan |
 |---|---|---|
@@ -560,6 +560,7 @@ Jalankan: `php artisan test` (database terpisah `peminjaman_barang_test`). Hasil
 | **PerhitunganDendaTest** (Sprint 5) | 13 | Kalender (lintas bulan/tahun/kabisat), unit hilang, perkiraan, tarif berubah, laporan |
 | **KatalogFilterTest** (baru) | 4 | Katalog etalase: cari nama/kode, filter kategori & lokasi, cek tanggal + hanya tersedia, urutan & paginasi 9 alat |
 | ExampleTest (Feature + Unit) | 2 | Halaman awal = katalog publik |
+| **AuditBug17DesTest** (17 Des 2026) | 9 | Ajuan lewat tanggal, serah-terima lewat rencana kembali, email gagal, NIM huruf kecil, kode PJM, peringatan stok, tanggal kembali dari scan |
 
 ---
 
@@ -570,7 +571,14 @@ Jalankan: `php artisan test` (database terpisah `peminjaman_barang_test`). Hasil
 | D-01 | Sprint 5 | KS-06 | Pinjaman terlambat hanya memblokir stok s/d hari ini, sehingga ajuan untuk hari-hari berikutnya bisa disetujui walau unit belum kembali | Tinggi | Selesai | Aturan diubah: terlambat memblokir semua tanggal ke depan (KetersediaanService) |
 | D-02 | Sprint 5 | SU-08 | Label "memproses…" di indikator scanner kadang tetap tampil setelah proses selesai | Rendah | Selesai | Ganti `x-show` dengan `x-text` |
 | D-03 | Pasca Sprint 5 | AU-11 | (Dicegah sejak desain) reset password terbuka untuk email peminjam sehingga peminjam bisa memperoleh akun login | Tinggi | Selesai | Reset password dibatasi role admin |
-| | | | | | | |
+| D-04 | 17 Des 2026 | AB-01 | Ajuan menunggu yang rentang tanggalnya sudah lewat tetap bisa disetujui & diserahkan → peminjam langsung tercatat terlambat | Sedang–Tinggi | Selesai | setujui() & cekJendelaSerah() menolak (9a4aea7) |
+| D-05 | 17 Des 2026 | AB-02 | Email gagal terkirim → error 500 padahal data sudah tersimpan (ajuan ganda) | Sedang | Selesai | PeminjamanService::beriTahu() (9a4aea7) |
+| D-06 | 17 Des 2026 | AB-03 | Cek status menolak NIM yang diketik huruf kecil | Rendah–Sedang | Selesai | strcasecmp di StatusController (9a4aea7) |
+| D-07 | 17 Des 2026 | AB-04 | Kode jenis barang "PJM" bentrok dengan kode peminjaman saat scan | Rendah | Selesai | BarangRequest menolak PJM (9a4aea7) |
+| D-08 | 17 Des 2026 | AB-05 | Unit rusak/hilang tanpa peringatan ajuan disetujui yang kekurangan stok | Rendah | Selesai | KetersediaanService::peringatanKekurangan() (9a4aea7) |
+| D-09 | 17 Des 2026 | AB-06 | Pengembalian dari halaman scan bisa bertanggal kemarin | Rendah | Selesai | PengembalianRequest: dari_scan → hari ini (9a4aea7) |
+
+Cacat dari audit 20 Okt 2026 dicatat di bagian 13 (AU-01 s/d AU-04).
 
 ---
 
@@ -583,7 +591,7 @@ Jalankan: `php artisan test` (database terpisah `peminjaman_barang_test`). Hasil
 | Lulus / Gagal / Tertunda | ____ / ____ / ____ |
 | Persentase lulus | ____ % |
 | Kasus prioritas Tinggi (★) lulus | ____ / 80 |
-| Feature Test otomatis | 189 lulus / 0 gagal |
+| Feature Test otomatis | 264 lulus / 0 gagal (17 Des 2026) |
 | Cacat ditemukan (Kritis/Tinggi/Sedang/Rendah) | ____ |
 | Cacat masih terbuka | ____ |
 
