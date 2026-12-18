@@ -68,6 +68,8 @@ class AjuanRequest extends FormRequest
             'no_hp' => ['required', 'regex:/^[0-9+\-\s]{8,20}$/'],
             // Jebakan bot: kolom tersembunyi ini harus kosong
             'website' => ['prohibited'],
+            // Token sekali pakai dari form (pencegah kiriman ganda); opsional agar halaman lama tetap bisa mengirim
+            'token_ajuan' => ['nullable', 'ulid'],
 
             // Ajuan
             'tujuan' => ['required', 'string', 'min:5', 'max:500'],

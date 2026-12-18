@@ -716,3 +716,16 @@ Ajuan "menunggu" tetap tidak mengurangi stok; yang ditambahkan hanya informasi a
 | AJB-04 ★ | Setujui gagal karena stok | Dua admin/tab: setujui ajuan A lalu ajuan B | B tetap menunggu; pesan merah; form Tolak langsung terbuka berisi saran alasan; kirim → B ditolak & peminjam mendapat email | N | AjuanBersaingTest | | |
 
 Hasil terakhir: **269 tes lulus**.
+
+## 18. Kirim ajuan ganda (18 Des 2026)
+
+Laporan pengguna: tombol "Kirim Ajuan" diklik dua kali karena loading lama → dua ajuan tersimpan (kode berbeda) dan peminjam dilempar ke form Cek Status tanpa melihat kode/QR. Penyebab: tombol tidak terkunci, server tidak mengenali kiriman ganda, dan dua request bersamaan saling menimpa session akses status.
+
+| ID | Skenario | Langkah | Hasil yang diharapkan | J | Tes otomatis | Hasil aktual | Status |
+|---|---|---|---|---|---|---|---|
+| KAG-01 | Tombol terkunci | Isi form ajuan lengkap, klik Kirim Ajuan | Tombol langsung nonaktif bertuliskan "Mengirim…"; form kosong/tidak valid tidak mengunci tombol | P | KirimAjuanGandaTest | Sesuai (dicek di browser 18 Des 2026) | Lulus |
+| KAG-02 ★ | Kiriman ganda | Kirim form yang sama dua kali (token sama) | Hanya 1 ajuan; kedua kiriman diarahkan ke halaman status kode yang sama (kode + QR tampil); surat hanya tersimpan sekali | N | KirimAjuanGandaTest | Sesuai | Lulus |
+| KAG-03 | Token gagal dipakai ulang | Kiriman pertama gagal validasi, perbaiki lalu kirim lagi | Ajuan tetap dibuat (token baru dianggap terpakai hanya bila ajuan berhasil) | N | KirimAjuanGandaTest | Sesuai | Lulus |
+| KAG-04 | Token salah / tanpa token | Kirim dengan token bukan ULID; kirim tanpa token (halaman lama) | Token salah → error validasi; tanpa token → ajuan tetap diproses | N | KirimAjuanGandaTest | Sesuai | Lulus |
+
+Hasil terakhir: **276 tes lulus**.

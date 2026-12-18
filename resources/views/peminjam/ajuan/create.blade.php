@@ -49,8 +49,11 @@
          x-data="formAjuan(@js($barisAwal), @js(old('tanggal_pinjam', $tanggalAwal)), @js(old('tanggal_rencana_kembali', $tanggalKembaliAwal)), @js($namaBarang), @js($barang->where('hanya_di_lab', true)->pluck('id')->values()), @js(old('kategori_pemakaian', \App\Enums\KategoriPemakaian::Laboratorium->value)), {{ $suratWajibHari }})"
          x-init="cekStok()">
 
-        <form method="POST" action="{{ route('peminjam.ajuan.store') }}" enctype="multipart/form-data" class="space-y-6 rounded-5xl bg-white p-5 shadow-lembut ring-1 ring-marian-100 sm:p-8">
+        <form method="POST" action="{{ route('peminjam.ajuan.store') }}" enctype="multipart/form-data"
+              @submit="mengirim = true" @pageshow.window="mengirim = false" class="space-y-6 rounded-5xl bg-white p-5 shadow-lembut ring-1 ring-marian-100 sm:p-8">
             @csrf
+            {{-- Token sekali pakai: kiriman ganda (klik dua kali) tidak membuat ajuan kedua --}}
+            <input type="hidden" name="token_ajuan" value="{{ $tokenAjuan }}">
 
             {{-- 1. Identitas (tanpa login). NIM dipakai untuk mencocokkan riwayat peminjaman. --}}
             <fieldset>
@@ -273,9 +276,10 @@
             </fieldset>
 
             <div class="flex flex-wrap items-center gap-3 border-t border-marian-100 pt-6">
-                <x-primary-button class="px-7 py-3">
-                    Kirim Ajuan
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                {{-- Tombol dikunci setelah form terkirim (event submit baru jalan bila validasi browser lolos) --}}
+                <x-primary-button class="px-7 py-3" x-bind:disabled="mengirim" x-bind:aria-busy="mengirim">
+                    <span x-text="mengirim ? 'Mengirim…' : 'Kirim Ajuan'">Kirim Ajuan</span>
+                    <svg x-show="!mengirim" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                 </x-primary-button>
                 <a href="{{ route('peminjam.katalog.index') }}" class="text-sm font-semibold text-marian-600 hover:text-marian-900">Batal</a>
             </div>
@@ -314,7 +318,7 @@
         // Komponen Alpine untuk baris alat dinamis + cek sisa unit ke server
         function formAjuan(items, mulai, selesai, nama, khususLab, kategori, suratWajibHari) {
             return {
-                items, mulai, selesai, nama, khususLab, kategori, suratWajibHari, stok: {},
+                items, mulai, selesai, nama, khususLab, kategori, suratWajibHari, stok: {}, mengirim: false,
                 // Nama alat terpilih yang hanya boleh dipakai di lab
                 alatKhususLab() { return this.items.filter(b => this.khususLab.includes(b.barang_id)).map(b => this.nama[b.barang_id]); },
                 // Surat wajib bila lama pinjam melebihi pengaturan (0 = tidak pernah wajib)

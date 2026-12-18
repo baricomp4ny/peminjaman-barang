@@ -229,3 +229,9 @@ Responsif, menu aktif ditandai, pesan sukses/gagal jelas.
 - Publik: kartu alat, detail alat, dan form ajuan (endpoint /ketersediaan kini JSON {barang_id: {sisa, diajukan}}) menampilkan "N unit sedang diajukan orang lain" (magenta).
 - Panel verifikasi admin: kolom "Diajukan lain", kotak gold daftar ajuan bersaing (+ label "diajukan lebih dulu"); bila stok sudah tidak cukup, tombol Setujui nonaktif dan tombol "Tolak (stok tidak cukup)" berisi saran alasan (PeminjamanService::saranAlasanStokKurang).
 - setujui() melempar StokTidakCukupException (turunan PeminjamanException, membawa saranAlasan); AjuanController mem-flash `saran_tolak` → form Tolak terbuka otomatis dengan alasan terisi (bisa diubah). Tes: tests/Feature/Transaksi/AjuanBersaingTest.php; STLC bagian 17.
+
+## Catatan desain (kirim ajuan ganda, disetujui 18 Des 2026)
+- Form ajuan: tombol "Kirim Ajuan" dikunci saat event submit (Alpine `mengirim`, dibuka lagi pada pageshow) bertuliskan "Mengirim…".
+- Token sekali pakai `token_ajuan` (ULID, dibuat di AjuanController::create, rule nullable|ulid). store() mengecek session `ajuan_terkirim` [token => id, 10 terakhir] SEBELUM validasi: token yang sudah menghasilkan ajuan → langsung ke status ajuan itu (tidak membuat ajuan/surat baru). Token hanya dicatat bila ajuan berhasil.
+- Route POST /ajuan ->block(60, 60) dan POST /status ->block(10, 10): request dari sesi yang sama diproses bergantian supaya session akses status tidak saling menimpa (butuh cache driver dengan atomic lock; file/array mendukung).
+- Tes: tests/Feature/Transaksi/KirimAjuanGandaTest.php; STLC bagian 18.

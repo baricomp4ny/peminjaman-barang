@@ -25,11 +25,12 @@ Route::name('peminjam.')->group(function () {
 
     Route::get('/ajuan', [Peminjam\AjuanController::class, 'create'])->name('ajuan.create');
     Route::get('/ajuan/template-surat', [Peminjam\AjuanController::class, 'templateSurat'])->name('ajuan.template');
-    // Dibatasi supaya form publik tidak dibanjiri kiriman
-    Route::post('/ajuan', [Peminjam\AjuanController::class, 'store'])->middleware('throttle:10,1')->name('ajuan.store');
+    // Dibatasi supaya form publik tidak dibanjiri kiriman.
+    // block(): kiriman dari sesi yang sama diproses bergantian (klik ganda tidak saling menimpa session)
+    Route::post('/ajuan', [Peminjam\AjuanController::class, 'store'])->middleware('throttle:10,1')->block(60, 60)->name('ajuan.store');
 
     Route::get('/status', [Peminjam\StatusController::class, 'form'])->name('status.form');
-    Route::post('/status', [Peminjam\StatusController::class, 'cek'])->middleware('throttle:10,1')->name('status.cek');
+    Route::post('/status', [Peminjam\StatusController::class, 'cek'])->middleware('throttle:10,1')->block(10, 10)->name('status.cek');
     Route::get('/status/{kode}', [Peminjam\StatusController::class, 'show'])->name('status.show');
     // Pembatalan dari tautan bertanda tangan di email: GET = halaman konfirmasi, POST = eksekusi
     Route::get('/status/{kode}/batal', [Peminjam\StatusController::class, 'konfirmasiBatal'])->middleware('signed')->name('status.batal.konfirmasi');

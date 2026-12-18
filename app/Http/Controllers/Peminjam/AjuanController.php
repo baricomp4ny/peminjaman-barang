@@ -6,6 +6,7 @@ use App\Exceptions\PeminjamanException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Peminjam\AjuanRequest;
 use App\Models\Barang;
+use App\Models\Peminjaman;
 use App\Models\Pengaturan;
 use App\Services\IdentitasPeminjamService;
 use App\Services\PeminjamanService;
@@ -13,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -34,6 +36,8 @@ class AjuanController extends Controller
             'syarat' => Pengaturan::teks(Pengaturan::SYARAT_PEMINJAMAN),
             'estimasiHari' => Pengaturan::angka(Pengaturan::ESTIMASI_PENINJAUAN_HARI),
             'suratWajibHari' => Pengaturan::angka(Pengaturan::SURAT_WAJIB_LEBIH_DARI_HARI),
+            // Token sekali pakai per tampilan form (lihat store())
+            'tokenAjuan' => (string) Str::ulid(),
         ]);
     }
 
@@ -59,8 +63,22 @@ class AjuanController extends Controller
         return response()->download($file, 'Template Surat Permohonan Peminjaman Alat.'.pathinfo($file, PATHINFO_EXTENSION));
     }
 
-    public function store(AjuanRequest $request, IdentitasPeminjamService $identitas, PeminjamanService $service): RedirectResponse
+    /** Kunci session: token form => id ajuan yang sudah dibuat dari token itu. */
+    private const SESI_TOKEN = 'ajuan_terkirim';
+
+    public function store(Request $request, IdentitasPeminjamService $identitas, PeminjamanService $service): RedirectResponse
     {
+        // Kiriman ganda (klik dua kali): token yang sama sudah menghasilkan ajuan → jangan buat lagi,
+        // arahkan ke status ajuan pertama. Dicek sebelum validasi supaya kiriman kedua tidak ditolak.
+        // Route memakai ->block() sehingga kiriman kedua baru diproses setelah yang pertama selesai.
+        $token = $request->input('token_ajuan');
+        $sudahDibuat = is_string($token) ? ($request->session()->get(self::SESI_TOKEN, [])[$token] ?? null) : null;
+        if ($sudahDibuat && $peminjaman = Peminjaman::with('peminjam')->find($sudahDibuat)) {
+            return $this->keStatus($request, $peminjaman);
+        }
+
+        $request = app(AjuanRequest::class);
+
         // Surat disimpan di disk privat (berisi data pribadi), hanya admin yang bisa membuka
         // Surat opsional, kecuali lama pinjam melebihi batas di pengaturan (dicek di AjuanRequest)
         $surat = $request->hasFile('surat_peminjaman') ? $request->file('surat_peminjaman')->store('surat', 'local') : null;
@@ -76,10 +94,21 @@ class AjuanController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
+        if (filled($token = $request->validated('token_ajuan'))) {
+            // Simpan 10 token terakhir saja supaya session tidak terus membesar
+            $daftar = array_slice($request->session()->get(self::SESI_TOKEN, []) + [$token => $peminjaman->id], -10, null, true);
+            $request->session()->put(self::SESI_TOKEN, $daftar);
+        }
+
+        return $this->keStatus($request, $peminjaman);
+    }
+
+    private function keStatus(Request $request, Peminjaman $peminjaman): RedirectResponse
+    {
         // Pengaju langsung boleh melihat halaman status ajuannya di sesi ini
         StatusController::beriAkses($request, $peminjaman);
 
         return redirect()->route('peminjam.status.show', $peminjaman->kode_peminjaman)
-            ->with('success', "Ajuan {$peminjaman->kode_peminjaman} berhasil dikirim. Simpan kode ini; rincian juga dikirim ke {$peminjam->email}.");
+            ->with('success', "Ajuan {$peminjaman->kode_peminjaman} berhasil dikirim. Simpan kode ini; rincian juga dikirim ke {$peminjaman->peminjam->email}.");
     }
 }
