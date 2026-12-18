@@ -127,6 +127,6 @@ class KetersediaanTest extends TestCase
         // Endpoint publik (form ajuan tanpa login)
         $this->getJson('/ketersediaan?mulai=2026-10-11&selesai=2026-10-11&barang[]='.$b->id)
             ->assertOk()
-            ->assertExactJson([(string) $b->id => 2]);
+            ->assertExactJson([(string) $b->id => ['sisa' => 2, 'diajukan' => 0]]);
     }
 }

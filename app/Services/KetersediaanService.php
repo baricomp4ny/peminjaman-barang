@@ -24,13 +24,14 @@ use Illuminate\Support\Collection;
  *               pinjaman yang sudah terlambat dianggap bertabrakan dengan semua tanggal ke depan
  *
  * Tabrakan rentang: mulai_A <= selesai_B DAN selesai_A >= mulai_B.
- * Ajuan "menunggu" sengaja tidak dihitung (belum mengikat stok).
+ * Ajuan "menunggu" sengaja tidak dihitung (belum mengikat stok); jumlahnya hanya dilaporkan
+ * sebagai "diajukan" (antrean) agar peminjam & admin tahu ada ajuan yang bersaing.
  */
 class KetersediaanService
 {
     /**
      * @param  array<string>  $barangIds
-     * @return array<int, array{kapasitas:int, terpakai:int, sisa:int}> dikunci barang_id
+     * @return array<int, array{kapasitas:int, terpakai:int, sisa:int, diajukan:int}> dikunci barang_id
      */
     public function hitung(array $barangIds, $mulai, $selesai, ?string $kecualiPeminjamanId = null): array
     {
@@ -80,14 +81,61 @@ class KetersediaanService
             ->groupBy('unit_barang.barang_id')
             ->pluck('total', 'barang_id');
 
+        // Ajuan "menunggu" TIDAK mengurangi sisa; hanya ditampilkan sebagai antrean
+        // ("N unit sedang diajukan") supaya peminjam & admin tahu ada yang bersaing.
+        $diajukan = $this->kueriMenunggu($barangIds, $mulai, $selesai, $kecualiPeminjamanId)
+            ->selectRaw('peminjaman_detail.barang_id, SUM(peminjaman_detail.jumlah) as total')
+            ->groupBy('peminjaman_detail.barang_id')
+            ->pluck('total', 'barang_id');
+
         $hasil = [];
         foreach ($barangIds as $id) {
             $kap = (int) ($kapasitas[$id] ?? 0);
             $pakai = (int) ($dipesan[$id] ?? 0) + (int) ($dipinjam[$id] ?? 0);
-            $hasil[$id] = ['kapasitas' => $kap, 'terpakai' => $pakai, 'sisa' => max(0, $kap - $pakai)];
+            $hasil[$id] = [
+                'kapasitas' => $kap,
+                'terpakai' => $pakai,
+                'sisa' => max(0, $kap - $pakai),
+                'diajukan' => (int) ($diajukan[$id] ?? 0),
+            ];
         }
 
         return $hasil;
+    }
+
+    /**
+     * Ajuan "menunggu" lain yang memperebutkan alat yang sama pada tanggal yang bertabrakan.
+     * Dipakai panel verifikasi admin.
+     *
+     * @return Collection<int, Peminjaman> diurutkan dari yang mengajukan lebih dulu
+     */
+    public function ajuanBersaing(Peminjaman $peminjaman): Collection
+    {
+        $barangIds = $peminjaman->detail->pluck('barang_id')->all();
+        if ($barangIds === []) {
+            return collect();
+        }
+
+        $ids = $this->kueriMenunggu($barangIds, $peminjaman->tanggal_pinjam->toDateString(), $peminjaman->tanggal_rencana_kembali->toDateString(), $peminjaman->id)
+            ->distinct()
+            ->pluck('peminjaman.id');
+
+        return Peminjaman::with(['peminjam', 'detail' => fn ($q) => $q->whereIn('barang_id', $barangIds), 'detail.barang'])
+            ->whereIn('id', $ids)
+            ->orderBy('created_at')
+            ->get();
+    }
+
+    /** Kueri dasar: detail ajuan "menunggu" untuk barang tertentu yang rentangnya bertabrakan. */
+    private function kueriMenunggu(array $barangIds, string $mulai, string $selesai, ?string $kecualiPeminjamanId)
+    {
+        return PeminjamanDetail::query()
+            ->join('peminjaman', 'peminjaman.id', '=', 'peminjaman_detail.peminjaman_id')
+            ->whereIn('peminjaman_detail.barang_id', $barangIds)
+            ->where('peminjaman.status', StatusPeminjaman::Menunggu)
+            ->when($kecualiPeminjamanId, fn ($q) => $q->where('peminjaman.id', '!=', $kecualiPeminjamanId))
+            ->whereDate('peminjaman.tanggal_pinjam', '<=', $selesai)
+            ->whereDate('peminjaman.tanggal_rencana_kembali', '>=', $mulai);
     }
 
     /** Sisa unit satu jenis barang pada rentang tanggal. */

@@ -52,14 +52,26 @@ class PeminjamanController extends Controller
     {
         $peminjaman->load(['peminjam', 'verifikator', 'detail.barang', 'peminjamanUnit.unitBarang.barang']);
 
-        // Untuk ajuan menunggu: tampilkan sisa unit per barang pada rentang tanggalnya
-        $stok = $peminjaman->status === StatusPeminjaman::Menunggu
-            ? $ketersediaan->hitung($peminjaman->detail->pluck('barang_id')->all(), $peminjaman->tanggal_pinjam, $peminjaman->tanggal_rencana_kembali)
-            : [];
+        // Untuk ajuan menunggu: sisa unit per barang pada rentang tanggalnya, ajuan lain yang
+        // memperebutkan alat yang sama, dan saran alasan tolak bila stok sudah tidak cukup
+        $stok = [];
+        $bersaing = collect();
+        $saranTolak = null;
+        if ($peminjaman->status === StatusPeminjaman::Menunggu) {
+            $stok = $ketersediaan->hitung($peminjaman->detail->pluck('barang_id')->all(), $peminjaman->tanggal_pinjam, $peminjaman->tanggal_rencana_kembali, $peminjaman->id);
+            $bersaing = $ketersediaan->ajuanBersaing($peminjaman);
+            $kurang = $peminjaman->detail
+                ->filter(fn ($d) => $d->jumlah > ($stok[$d->barang_id]['sisa'] ?? 0))
+                ->mapWithKeys(fn ($d) => [$d->barang_id => $stok[$d->barang_id]['sisa'] ?? 0])
+                ->all();
+            $saranTolak = $kurang !== [] ? $service->saranAlasanStokKurang($peminjaman, $kurang) : null;
+        }
 
         return view('admin.peminjaman.show', [
             'peminjaman' => $peminjaman,
             'stok' => $stok,
+            'bersaing' => $bersaing,
+            'saranTolak' => $saranTolak,
             'punyaTerlambat' => $service->punyaPinjamanTerlambat($peminjaman->peminjam),
             // Panel verifikasi: riwayat keterlambatan & penangguhan peminjam
             'jumlahTerlambat' => User::whereKey($peminjaman->user_id)->withJumlahTerlambat()->value('jumlah_terlambat') ?? 0,

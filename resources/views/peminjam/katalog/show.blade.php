@@ -37,6 +37,9 @@
                 <div>
                     <dt class="text-xs text-marian-600">Tersedia hari ini</dt>
                     <dd class="mt-1 text-3xl font-extrabold text-marian-800">{{ $stok['sisa'] }}<span class="text-base font-semibold text-marian-400"> / {{ $stok['kapasitas'] }}</span></dd>
+                    @if ($stok['diajukan'] > 0)
+                        <dd class="mt-1 text-xs font-semibold text-magenta">{{ $stok['diajukan'] }} unit sedang diajukan orang lain (menunggu verifikasi)</dd>
+                    @endif
                 </div>
                 <div>
                     <dt class="text-xs text-marian-600">Lama pinjam maks.</dt>
@@ -59,7 +62,7 @@
             <h2 class="text-xl font-extrabold text-marian-900">Alat lain di {{ $barang->kategori->nama }}</h2>
             <div class="mt-5 grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))]">
                 @foreach ($lainnya as $b)
-                    <x-kartu-alat :barang="$b" :sisa="$stokLain[$b->id]['sisa'] ?? 0" />
+                    <x-kartu-alat :barang="$b" :sisa="$stokLain[$b->id]['sisa'] ?? 0" :diajukan="$stokLain[$b->id]['diajukan'] ?? 0" />
                 @endforeach
             </div>
         </section>

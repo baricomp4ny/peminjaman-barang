@@ -1,4 +1,4 @@
-@props(['barang', 'sisa' => null])
+@props(['barang', 'sisa' => null, 'diajukan' => 0])
 
 {{-- Kartu alat ala etalase toko: gambar dalam bingkai, nama, metode pencatatan, dan sisa stok --}}
 <article class="group flex min-w-0 flex-col rounded-3xl bg-white p-2 lg:rounded-4xl lg:p-3 shadow-lembut ring-1 ring-marian-100 transition hover:-translate-y-1 hover:ring-2 hover:ring-magenta focus-within:ring-2 focus-within:ring-magenta active:ring-2 active:ring-magenta">
@@ -28,6 +28,10 @@
                 <span class="text-xs font-bold lg:text-sm {{ $sisa > 0 ? 'text-marian-800' : 'text-marian-300' }}">{{ $sisa > 0 ? $sisa.' tersedia' : '0 tersedia' }}</span>
             @endif
         </div>
+        {{-- Antrean: ajuan lain yang masih menunggu verifikasi (belum mengurangi sisa) --}}
+        @if (! is_null($sisa) && $sisa > 0 && $diajukan > 0)
+            <span class="mt-1 text-[10px] font-semibold text-magenta lg:text-xs">{{ $diajukan }} unit sedang diajukan orang lain</span>
+        @endif
 
         <a href="{{ route('peminjam.ajuan.create', ['barang_id' => $barang->id]) }}"
            class="mt-2 inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-marian-900 to-marian-700 px-3 py-1.5 text-xs font-semibold lg:mt-3 lg:gap-2 lg:px-4 lg:py-2 lg:text-sm text-white transition hover:from-marian-950 hover:to-marian-800"

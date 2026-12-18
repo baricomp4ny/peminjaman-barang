@@ -702,3 +702,17 @@ Hasil terakhir: **209 tes lulus**.
 Juga diperiksa: N+1 di semua halaman GET (Model::preventLazyLoading) — tidak ada; penguncian transaksi setujui/serah/kembali/batal — aman.
 
 Hasil terakhir: **264 tes lulus**.
+
+
+## 17. Ajuan bersaing (18 Des 2026)
+
+Ajuan "menunggu" tetap tidak mengurangi stok; yang ditambahkan hanya informasi antrean dan alur tolak yang lebih cepat.
+
+| ID | Skenario | Langkah | Hasil yang diharapkan | J | Tes otomatis | Hasil aktual | Status |
+|---|---|---|---|---|---|---|---|
+| AJB-01 | Antrean di katalog & form | Ada ajuan menunggu Beaker Glass 1 unit; buka katalog, detail alat, form ajuan (pilih tanggal yang sama) | Sisa tidak berubah; tampil "1 unit sedang diajukan orang lain" (form: + saran pilih tanggal lain bila tidak cukup untuk semua) | P | AjuanBersaingTest | Sesuai (dicek di browser 18 Des 2026) | Lulus |
+| AJB-02 | Peringatan di panel verifikasi | Dua ajuan menunggu, alat & tanggal bertabrakan; buka detail ajuan yang lebih baru | Kotak "Ada 1 ajuan lain …" berisi kode, nama, tanggal, label "diajukan lebih dulu"; kolom "Diajukan lain" | P | AjuanBersaingTest | | |
+| AJB-03 ★ | Stok sudah habis | Ajuan lain disetujui lebih dulu; buka ajuan yang tersisa | Tombol Setujui nonaktif; pesan "Stok tidak cukup"; tombol "Tolak (stok tidak cukup)" dengan alasan sudah terisi | N | AjuanBersaingTest | | |
+| AJB-04 ★ | Setujui gagal karena stok | Dua admin/tab: setujui ajuan A lalu ajuan B | B tetap menunggu; pesan merah; form Tolak langsung terbuka berisi saran alasan; kirim → B ditolak & peminjam mendapat email | N | AjuanBersaingTest | | |
+
+Hasil terakhir: **269 tes lulus**.

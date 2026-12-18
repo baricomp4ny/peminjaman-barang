@@ -214,7 +214,7 @@
 
                 <div class="mt-4 grid grid-cols-2 md:mt-0 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-5">
                     @forelse ($barang as $b)
-                        <x-kartu-alat :barang="$b" :sisa="$stok[$b->id]['sisa'] ?? 0" />
+                        <x-kartu-alat :barang="$b" :sisa="$stok[$b->id]['sisa'] ?? 0" :diajukan="$stok[$b->id]['diajukan'] ?? 0" />
                     @empty
                         <div class="col-span-full rounded-4xl bg-white p-10 text-center text-marian-600 shadow-lembut ring-1 ring-marian-100">
                             Alat tidak ditemukan. <a href="{{ route('peminjam.katalog.index') }}#katalog" class="font-semibold text-marian-800 underline">Tampilkan semua</a>

@@ -55,9 +55,9 @@ class KetersediaanServiceTest extends TestCase
 
         $hasil = $this->svc->hitung([$a->id, $b->id, $c->id, $a->id], '2026-10-10', '2026-10-10');
 
-        $this->assertSame(['kapasitas' => 3, 'terpakai' => 1, 'sisa' => 2], $hasil[$a->id]);
-        $this->assertSame(['kapasitas' => 2, 'terpakai' => 2, 'sisa' => 0], $hasil[$b->id]);
-        $this->assertSame(['kapasitas' => 0, 'terpakai' => 0, 'sisa' => 0], $hasil[$c->id]);
+        $this->assertSame(['kapasitas' => 3, 'terpakai' => 1, 'sisa' => 2, 'diajukan' => 0], $hasil[$a->id]);
+        $this->assertSame(['kapasitas' => 2, 'terpakai' => 2, 'sisa' => 0, 'diajukan' => 0], $hasil[$b->id]);
+        $this->assertSame(['kapasitas' => 0, 'terpakai' => 0, 'sisa' => 0, 'diajukan' => 0], $hasil[$c->id]);
         $this->assertCount(3, $hasil, 'ID duplikat hanya dihitung sekali');
         $this->assertSame([], $this->svc->hitung([], '2026-10-10', '2026-10-10'));
     }

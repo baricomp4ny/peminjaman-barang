@@ -223,3 +223,9 @@ Responsif, menu aktif ditandai, pesan sukses/gagal jelas.
 - KetersediaanService::peringatanKekurangan(): peringatan (flash error) bila ubah unit / pengembalian rusak membuat ajuan disetujui kekurangan stok; perubahan tetap disimpan.
 - Pengembalian dari halaman scan (dari_scan=1) selalu bertanggal hari ini menurut server.
 - Tes: tests/Feature/AuditBug17DesTest.php; log di docs/STLC.md bagian 16.
+
+## Catatan desain (ajuan bersaing, disetujui 18 Des 2026)
+- Ajuan "menunggu" tetap TIDAK mengurangi stok. KetersediaanService::hitung() kini juga mengembalikan `diajukan` (jumlah unit ajuan menunggu lain yang bertabrakan) sebagai informasi antrean; ajuanBersaing(Peminjaman) = daftar ajuan menunggu lain untuk alat & tanggal yang sama (urut created_at).
+- Publik: kartu alat, detail alat, dan form ajuan (endpoint /ketersediaan kini JSON {barang_id: {sisa, diajukan}}) menampilkan "N unit sedang diajukan orang lain" (magenta).
+- Panel verifikasi admin: kolom "Diajukan lain", kotak gold daftar ajuan bersaing (+ label "diajukan lebih dulu"); bila stok sudah tidak cukup, tombol Setujui nonaktif dan tombol "Tolak (stok tidak cukup)" berisi saran alasan (PeminjamanService::saranAlasanStokKurang).
+- setujui() melempar StokTidakCukupException (turunan PeminjamanException, membawa saranAlasan); AjuanController mem-flash `saran_tolak` → form Tolak terbuka otomatis dengan alasan terisi (bisa diubah). Tes: tests/Feature/Transaksi/AjuanBersaingTest.php; STLC bagian 17.

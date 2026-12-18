@@ -8,6 +8,7 @@ use App\Enums\MetodePencatatan;
 use App\Enums\StatusPeminjaman;
 use App\Enums\StatusUnit;
 use App\Exceptions\PeminjamanException;
+use App\Exceptions\StokTidakCukupException;
 use App\Models\Barang;
 use App\Models\Peminjaman;
 use App\Models\PeminjamanUnit;
@@ -98,6 +99,24 @@ class PeminjamanService
         return $peminjam->peminjaman()->terlambat()->exists();
     }
 
+    /** "Beaker Glass (diminta 2, sisa 0), …" untuk barang yang kurang. */
+    public function rincianKurang(Peminjaman $peminjaman, array $kurang): string
+    {
+        $diminta = $peminjaman->detail->pluck('jumlah', 'barang_id');
+        $nama = Barang::whereIn('id', array_keys($kurang))->pluck('nama', 'id');
+
+        return collect($kurang)->map(fn ($sisa, $id) => "{$nama[$id]} (diminta {$diminta[$id]}, sisa {$sisa})")->join(', ');
+    }
+
+    /** Saran alasan penolakan saat stok tidak cukup; admin masih bisa mengubahnya. */
+    public function saranAlasanStokKurang(Peminjaman $peminjaman, array $kurang): string
+    {
+        return 'Stok alat untuk tanggal '.$peminjaman->tanggal_pinjam->translatedFormat('d M Y')
+            .' s/d '.$peminjaman->tanggal_rencana_kembali->translatedFormat('d M Y')
+            .' sudah tidak mencukupi: '.$this->rincianKurang($peminjaman, $kurang)
+            .'. Silakan ajukan ulang dengan tanggal lain atau jumlah yang lebih sedikit.';
+    }
+
     // ------------------------------------------------------------------
     // 2. Verifikasi admin
     // ------------------------------------------------------------------
@@ -121,9 +140,10 @@ class PeminjamanService
             // Cek ULANG ketersediaan di dalam transaksi (bukan hanya stok hari ini)
             $kurang = $this->ketersediaan->kekurangan($permintaan, $p->tanggal_pinjam, $p->tanggal_rencana_kembali);
             if ($kurang !== []) {
-                $nama = Barang::whereIn('id', array_keys($kurang))->pluck('nama', 'id');
-                $pesan = collect($kurang)->map(fn ($sisa, $id) => "{$nama[$id]} (diminta {$permintaan[$id]}, sisa {$sisa})")->join(', ');
-                throw new PeminjamanException("Stok tidak cukup pada rentang tanggal tersebut: {$pesan}.");
+                throw new StokTidakCukupException(
+                    'Stok tidak cukup pada rentang tanggal tersebut: '.$this->rincianKurang($p, $kurang).'. Ajuan tidak dapat disetujui; form penolakan sudah diisi alasan yang disarankan.',
+                    $this->saranAlasanStokKurang($p, $kurang),
+                );
             }
 
             $p->update([

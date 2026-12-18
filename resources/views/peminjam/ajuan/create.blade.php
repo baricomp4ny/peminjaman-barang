@@ -134,8 +134,11 @@
                                         class="rounded-full px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Hapus</button>
                             </div>
                             <div class="mt-2 px-1 text-xs" x-show="baris.barang_id && stok[baris.barang_id] !== undefined">
-                                <span class="font-semibold" :class="stok[baris.barang_id] >= baris.jumlah ? 'text-marian-700' : 'text-red-600'"
-                                      x-text="'Sisa ' + stok[baris.barang_id] + ' unit pada tanggal tersebut'"></span>
+                                <span class="font-semibold" :class="stok[baris.barang_id]?.sisa >= baris.jumlah ? 'text-marian-700' : 'text-red-600'"
+                                      x-text="'Sisa ' + stok[baris.barang_id]?.sisa + ' unit pada tanggal tersebut'"></span>
+                                {{-- Antrean: ajuan orang lain yang belum diverifikasi admin --}}
+                                <span class="mt-0.5 block font-semibold text-magenta" x-show="stok[baris.barang_id]?.diajukan > 0"
+                                      x-text="stok[baris.barang_id]?.diajukan + ' unit sedang diajukan orang lain pada tanggal yang sama' + (stok[baris.barang_id]?.sisa < parseInt(baris.jumlah || 0) + stok[baris.barang_id]?.diajukan ? ' — ajuan yang disetujui lebih dulu akan mendapatkan alat. Pertimbangkan tanggal lain.' : '.')"></span>
                             </div>
                         </div>
                     </template>
