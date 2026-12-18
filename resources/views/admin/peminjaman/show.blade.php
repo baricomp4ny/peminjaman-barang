@@ -97,7 +97,7 @@
                                         <a href="{{ route('admin.peminjaman.show', $b) }}" class="font-semibold text-indigo-700 underline">{{ $b->kode_peminjaman }}</a>
                                         — {{ $b->peminjam->name }}
                                         @if ($b->created_at->lt($p->created_at))
-                                            <span class="ml-1 rounded-full bg-marian-800 px-2 py-0.5 text-[11px] font-bold text-white">diajukan lebih dulu</span>
+                                            <span class="ml-1 inline-block whitespace-nowrap rounded-full bg-marian-800 px-2 py-0.5 text-[11px] font-bold text-white">diajukan lebih dulu</span>
                                         @endif
                                         <span class="block text-xs text-marian-600">
                                             {{ $b->tanggal_pinjam->translatedFormat('d M') }} – {{ $b->tanggal_rencana_kembali->translatedFormat('d M Y') }} ·
