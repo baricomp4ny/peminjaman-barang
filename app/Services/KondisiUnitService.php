@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\KondisiUnit;
 use App\Enums\StatusUnit;
 use App\Exceptions\PeminjamanException;
+use App\Models\Barang;
 use App\Models\Peminjaman;
 use App\Models\RiwayatKondisiUnit;
 use App\Models\UnitBarang;
@@ -61,6 +62,41 @@ class KondisiUnitService
             }
 
             return $this->catat($unit, KondisiUnit::Baik, StatusUnit::Tersedia, 'perbaikan_selesai', $admin, $keterangan);
+        });
+    }
+
+    /**
+     * Stok jumlah (tanpa kode unit): ubah kondisi sejumlah unit sekaligus,
+     * mis. 2 gunting rusak → baik setelah diperbaiki. Unit yang sedang dipinjam tidak ikut diubah.
+     * Setiap unit dicatat di riwayat kondisi. Mengembalikan jumlah unit yang diubah.
+     */
+    public function ubahStokJumlah(Barang $barang, KondisiUnit $dari, KondisiUnit $menjadi, int $jumlah, User $admin, string $keterangan): int
+    {
+        if ($barang->menggunakanQr()) {
+            throw new PeminjamanException("{$barang->nama} memakai QR per unit. Ubah kondisinya lewat menu Unit & Kondisi.");
+        }
+
+        return DB::transaction(function () use ($barang, $dari, $menjadi, $jumlah, $admin, $keterangan) {
+            // Kunci unit yang akan diubah supaya dua admin tidak mengubah unit yang sama bersamaan
+            $unit = UnitBarang::where('barang_id', $barang->id)
+                ->where('kondisi', $dari)
+                ->where('status', '!=', StatusUnit::Dipinjam)
+                ->orderBy('id')
+                ->limit($jumlah)
+                ->lockForUpdate()
+                ->get();
+
+            if ($unit->count() < $jumlah) {
+                throw new PeminjamanException("Stok {$barang->nama} berkondisi {$dari->label()} yang tidak sedang dipinjam hanya {$unit->count()} unit.");
+            }
+
+            // Rusak → baik dicatat sebagai perbaikan selesai; perubahan lain sebagai ubah manual
+            $jenis = $dari === KondisiUnit::Rusak && $menjadi === KondisiUnit::Baik ? 'perbaikan_selesai' : 'ubah_manual';
+            foreach ($unit as $u) {
+                $this->catat($u, $menjadi, $menjadi->statusUnit(), $jenis, $admin, $keterangan);
+            }
+
+            return $unit->count();
         });
     }
 }

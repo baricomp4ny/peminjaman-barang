@@ -9,6 +9,7 @@ use App\Exceptions\PeminjamanException;
 use App\Http\Controllers\Concerns\HapusBanyak;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PerbaikanSelesaiRequest;
+use App\Http\Requests\Admin\UbahKondisiStokRequest;
 use App\Http\Requests\Admin\UnitBarangStoreRequest;
 use App\Http\Requests\Admin\UnitBarangUpdateRequest;
 use App\Models\Barang;
@@ -132,6 +133,24 @@ class UnitBarangController extends Controller
 
         return redirect()->route('admin.unit.edit', $unit)
             ->with('success', ($unit->kode_unit ? "Perbaikan unit {$unit->kode_unit}" : "Perbaikan stok {$unit->barang->nama}").' selesai. Stok kembali tersedia untuk dipinjam.');
+    }
+
+    /** Stok jumlah: ubah kondisi sejumlah unit sekaligus (mis. perbaikan gunting selesai). */
+    public function ubahKondisiStok(UbahKondisiStokRequest $request, Barang $barang, KondisiUnitService $kondisiUnit, KetersediaanService $ketersediaan): RedirectResponse
+    {
+        $dari = KondisiUnit::from($request->validated('dari'));
+        $menjadi = KondisiUnit::from($request->validated('menjadi'));
+
+        try {
+            $jumlah = $kondisiUnit->ubahStokJumlah($barang, $dari, $menjadi, $request->integer('jumlah'), $request->user(), $request->validated('keterangan'));
+        } catch (PeminjamanException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.barang.show', $barang)
+            ->with('success', "{$jumlah} unit {$barang->nama} diubah dari {$dari->label()} menjadi {$menjadi->label()}.")
+            // Stok rusak/hilang bisa membuat ajuan yang sudah disetujui kekurangan stok
+            ->with('error', $ketersediaan->peringatanKekurangan([$barang->id]));
     }
 
     public function destroy(UnitBarang $unit): RedirectResponse

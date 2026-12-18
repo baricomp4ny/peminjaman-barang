@@ -82,7 +82,7 @@
     <section class="mt-6 rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100">
         <div class="border-b px-4 py-3">
             <h2 class="font-semibold text-marian-900">Stok Berdasarkan Jumlah</h2>
-            <p class="mt-1 text-xs text-marian-500">Stok ini tidak menggunakan QR per unit; kondisinya dicatat saat pengembalian.</p>
+            <p class="mt-1 text-xs text-marian-500">Stok ini tidak menggunakan QR per unit; kondisinya dicatat saat pengembalian atau lewat menu Aksi → Ubah kondisi.</p>
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-marian-100 text-sm">
@@ -107,6 +107,10 @@
                             <td class="whitespace-nowrap px-4 py-3 text-right">
                                 <x-admin.menu-aksi>
                                     <x-admin.menu-aksi-item :href="route('admin.unit.create', ['barang_id' => $b->id])">Tambah stok</x-admin.menu-aksi-item>
+                                    @if ($b->perbaikan_count > 0)
+                                        <x-admin.menu-aksi-item :href="route('admin.barang.show', [$b, 'dari' => 'rusak', 'menjadi' => 'baik']).'#ubah-kondisi'">Perbaikan selesai</x-admin.menu-aksi-item>
+                                    @endif
+                                    <x-admin.menu-aksi-item :href="route('admin.barang.show', $b).'#ubah-kondisi'">Ubah kondisi</x-admin.menu-aksi-item>
                                     <x-admin.menu-aksi-item :href="route('admin.barang.show', $b)">Lihat detail &amp; penerimaan</x-admin.menu-aksi-item>
                                     <x-admin.menu-aksi-item :href="route('admin.barang.edit', $b)">Ubah jenis barang</x-admin.menu-aksi-item>
                                 </x-admin.menu-aksi>

@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\BarangRequest;
 use App\Models\Barang;
 use App\Models\Kategori;
 use App\Models\Peminjaman;
+use App\Models\RiwayatKondisiUnit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -90,7 +91,17 @@ class BarangController extends Controller
             ->orderByDesc('diserahkan_pada')
             ->paginate(10);
 
-        return view('admin.barang.show', compact('barang', 'unit', 'riwayat', 'ringkasanStok', 'penerimaan'));
+        // Stok jumlah: riwayat perubahan kondisi, unit yang diubah bersamaan digabung jadi satu baris
+        $riwayatKondisi = $barang->menggunakanQr() ? collect() : RiwayatKondisiUnit::query()
+            ->whereHas('unitBarang', fn ($q) => $q->where('barang_id', $barang->id))
+            ->selectRaw('created_at, jenis, kondisi_lama, kondisi_baru, keterangan, dicatat_oleh, peminjaman_id, COUNT(*) as jumlah')
+            ->groupBy('created_at', 'jenis', 'kondisi_lama', 'kondisi_baru', 'keterangan', 'dicatat_oleh', 'peminjaman_id')
+            ->with(['pencatat', 'peminjaman'])
+            ->orderByDesc('created_at')
+            ->limit(10)
+            ->get();
+
+        return view('admin.barang.show', compact('barang', 'unit', 'riwayat', 'ringkasanStok', 'penerimaan', 'riwayatKondisi'));
     }
 
     public function edit(Barang $barang): View

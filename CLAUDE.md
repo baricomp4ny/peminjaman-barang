@@ -235,3 +235,8 @@ Responsif, menu aktif ditandai, pesan sukses/gagal jelas.
 - Token sekali pakai `token_ajuan` (ULID, dibuat di AjuanController::create, rule nullable|ulid). store() mengecek session `ajuan_terkirim` [token => id, 10 terakhir] SEBELUM validasi: token yang sudah menghasilkan ajuan → langsung ke status ajuan itu (tidak membuat ajuan/surat baru). Token hanya dicatat bila ajuan berhasil.
 - Route POST /ajuan ->block(60, 60) dan POST /status ->block(10, 10): request dari sesi yang sama diproses bergantian supaya session akses status tidak saling menimpa (butuh cache driver dengan atomic lock; file/array mendukung).
 - Tes: tests/Feature/Transaksi/KirimAjuanGandaTest.php; STLC bagian 18.
+
+## Catatan desain (ubah kondisi stok jumlah, disetujui 18 Des 2026)
+- Detail jenis barang stok jumlah punya form "Ubah Kondisi Stok" (#ubah-kondisi): dari kondisi → menjadi, jumlah (1–1.000), keterangan wajib 5–500. Route POST admin.barang.ubah-kondisi → UnitBarangController::ubahKondisiStok (UbahKondisiStokRequest) → KondisiUnitService::ubahStokJumlah (DB::transaction + lockForUpdate; unit berstatus dipinjam tidak ikut; status baru = KondisiUnit::statusUnit(); jenis riwayat perbaikan_selesai untuk rusak → baik, selain itu ubah_manual). Alat ber-QR ditolak. Peringatan KetersediaanService::peringatanKekurangan tetap ditampilkan.
+- Panel "Riwayat Kondisi Stok" di detail stok jumlah: 10 perubahan terakhir, unit yang diubah bersamaan digabung (GROUP BY created_at, jenis, kondisi, keterangan, pencatat, peminjaman). Menu Aksi stok jumlah di Unit & Kondisi: "Perbaikan selesai" (bila ada unit perbaikan, prefill ?dari=rusak&menjadi=baik) dan "Ubah kondisi".
+- Tes: tests/Feature/Admin/UbahKondisiStokTest.php; STLC bagian 19.

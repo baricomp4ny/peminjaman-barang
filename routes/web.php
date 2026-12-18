@@ -68,6 +68,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('/pengaturan/admin/hapus-terpilih', [Admin\AkunAdminController::class, 'hapusTerpilih'])->name('akun-admin.hapus-terpilih');
     Route::resource('kategori', Admin\KategoriController::class)->except('show');
     Route::resource('barang', Admin\BarangController::class);
+    // Stok jumlah: ubah kondisi sejumlah unit sekaligus (mis. perbaikan selesai)
+    Route::post('/barang/{barang}/ubah-kondisi', [Admin\UnitBarangController::class, 'ubahKondisiStok'])->name('barang.ubah-kondisi');
     Route::post('/unit/{unit}/perbaikan-selesai', [Admin\UnitBarangController::class, 'perbaikanSelesai'])->name('unit.perbaikan-selesai');
     Route::resource('unit', Admin\UnitBarangController::class)->except('show');
     // Tanpa create/store: data peminjam dibuat otomatis saat mengajukan

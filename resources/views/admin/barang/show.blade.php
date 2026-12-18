@@ -48,6 +48,51 @@
                         <p class="text-sm text-marian-500">Belum ada stok. Tambahkan jumlah unit untuk mulai mencatat persediaan.</p>
                     @endforelse
                 </div>
+
+                {{-- Ubah kondisi sejumlah stok (mis. perbaikan selesai); unit yang sedang dipinjam tidak ikut --}}
+                @php
+                    $stokKondisi = collect(\App\Enums\KondisiUnit::cases())->mapWithKeys(fn ($k) => [
+                        $k->value => $ringkasanStok->filter(fn ($s) => $s->kondisi === $k && $s->status !== \App\Enums\StatusUnit::Dipinjam)->sum('jumlah'),
+                    ]);
+                    $dariAwal = old('dari', request('dari', $stokKondisi['rusak'] > 0 ? 'rusak' : 'baik'));
+                    $menjadiAwal = old('menjadi', request('menjadi', $dariAwal === 'baik' ? 'rusak' : 'baik'));
+                @endphp
+                <form id="ubah-kondisi" method="POST" action="{{ route('admin.barang.ubah-kondisi', $barang) }}" class="scroll-mt-24 border-t border-marian-100 p-4">
+                    @csrf
+                    <h3 class="font-semibold text-marian-900">Ubah Kondisi Stok</h3>
+                    <p class="mt-1 text-xs text-marian-500">Untuk perbaikan selesai (Rusak → Baik), alat rusak/hilang yang ditemukan saat pengecekan, atau alat hilang yang ditemukan kembali. Unit yang sedang dipinjam tidak ikut diubah; kondisinya dicatat saat pengembalian.</p>
+                    <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1fr_1fr_7rem]">
+                        <div>
+                            <x-input-label for="dari" value="Dari kondisi *" />
+                            <x-select id="dari" name="dari" class="mt-1 block w-full" required>
+                                @foreach (\App\Enums\KondisiUnit::cases() as $k)
+                                    <option value="{{ $k->value }}" @selected($dariAwal === $k->value)>{{ $k->label() }} ({{ $stokKondisi[$k->value] }} unit)</option>
+                                @endforeach
+                            </x-select>
+                            <x-input-error :messages="$errors->get('dari')" class="mt-1" />
+                        </div>
+                        <div>
+                            <x-input-label for="menjadi" value="Menjadi *" />
+                            <x-select id="menjadi" name="menjadi" class="mt-1 block w-full" required>
+                                @foreach (\App\Enums\KondisiUnit::cases() as $k)
+                                    <option value="{{ $k->value }}" @selected($menjadiAwal === $k->value)>{{ $k->label() }} ({{ $k->statusUnit()->label() }})</option>
+                                @endforeach
+                            </x-select>
+                            <x-input-error :messages="$errors->get('menjadi')" class="mt-1" />
+                        </div>
+                        <div>
+                            <x-input-label for="jumlah_ubah" value="Jumlah unit *" />
+                            <x-text-input id="jumlah_ubah" type="number" name="jumlah" min="1" max="1000" class="mt-1 block w-full" :value="old('jumlah', 1)" required />
+                            <x-input-error :messages="$errors->get('jumlah')" class="mt-1" />
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <x-input-label for="keterangan_ubah" value="Keterangan *" />
+                        <x-text-input id="keterangan_ubah" name="keterangan" class="mt-1 block w-full" :value="old('keterangan')" required minlength="5" maxlength="500" placeholder="Mis. gunting diasah ulang, sudah tajam" />
+                        <x-input-error :messages="$errors->get('keterangan')" class="mt-1" />
+                    </div>
+                    <x-primary-button class="mt-3">Simpan Perubahan Kondisi</x-primary-button>
+                </form>
             @else
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-marian-100 text-sm">
@@ -85,6 +130,44 @@
             @endif
         </div>
     </div>
+
+    @if (! $barang->menggunakanQr())
+        {{-- Riwayat perubahan kondisi stok jumlah (pengembalian rusak/hilang, perbaikan selesai, ubah manual) --}}
+        <section class="mt-6 rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100">
+            <div class="border-b px-4 py-3">
+                <h2 class="font-semibold text-marian-900">Riwayat Kondisi Stok</h2>
+                <p class="mt-1 text-xs text-marian-500">10 perubahan kondisi terakhir {{ $barang->nama }}.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-marian-100 text-sm">
+                    <thead class="bg-marian-50 text-left text-xs font-semibold uppercase text-marian-500">
+                        <tr>
+                            <th class="px-4 py-3">Waktu</th>
+                            <th class="px-4 py-3">Jenis</th>
+                            <th class="px-4 py-3">Perubahan</th>
+                            <th class="px-4 py-3">Jumlah</th>
+                            <th class="px-4 py-3">Keterangan</th>
+                            <th class="px-4 py-3">Dicatat oleh</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-marian-50">
+                        @forelse ($riwayatKondisi as $r)
+                            <tr>
+                                <td class="whitespace-nowrap px-4 py-3">{{ $r->created_at->translatedFormat('d M Y H:i') }}</td>
+                                <td class="px-4 py-3">{{ $r->labelJenis() }}@if ($r->peminjaman)<span class="block font-mono text-xs text-marian-500">{{ $r->peminjaman->kode_peminjaman }}</span>@endif</td>
+                                <td class="whitespace-nowrap px-4 py-3">{{ $r->kondisi_lama?->label() }} → <strong>{{ $r->kondisi_baru?->label() }}</strong></td>
+                                <td class="px-4 py-3 font-semibold">{{ $r->jumlah }} unit</td>
+                                <td class="px-4 py-3">{{ $r->keterangan ?: '—' }}</td>
+                                <td class="px-4 py-3">{{ $r->pencatat?->name ?? '—' }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="px-4 py-6 text-center text-marian-500">Belum ada perubahan kondisi.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
 
     {{-- Info barang yang diterima (dikelompokkan per tanggal & keterangan perolehan) --}}
     <section class="mt-6 rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100">

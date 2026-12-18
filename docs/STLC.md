@@ -729,3 +729,19 @@ Laporan pengguna: tombol "Kirim Ajuan" diklik dua kali karena loading lama → d
 | KAG-04 | Token salah / tanpa token | Kirim dengan token bukan ULID; kirim tanpa token (halaman lama) | Token salah → error validasi; tanpa token → ajuan tetap diproses | N | KirimAjuanGandaTest | Sesuai | Lulus |
 
 Hasil terakhir: **276 tes lulus**.
+
+## 19. Ubah kondisi stok jumlah (18 Des 2026)
+
+Celah: alat stok jumlah (mis. gunting) yang dikembalikan rusak berstatus Perbaikan, tetapi tidak ada cara menandai perbaikan selesai atau mengubah kondisinya. Kini ada form "Ubah Kondisi Stok" di detail jenis barang stok jumlah.
+
+| ID | Skenario | Langkah | Hasil yang diharapkan | J | Tes otomatis | Hasil aktual | Status |
+|---|---|---|---|---|---|---|---|
+| UKS-01 ★ | Perbaikan selesai sebagian | 3 gunting rusak; ubah Rusak → Baik sejumlah 2 + keterangan | 2 unit baik & tersedia, 1 tetap perbaikan; 2 riwayat "Perbaikan selesai"; tampil satu baris "2 unit" di Riwayat Kondisi Stok | N | UbahKondisiStokTest | Sesuai | Lulus |
+| UKS-02 | Tandai rusak/hilang | Ubah Baik → Hilang sejumlah semua stok tersedia | Hanya unit yang tidak dipinjam yang berubah | N | UbahKondisiStokTest | Sesuai | Lulus |
+| UKS-03 ★ | Jumlah melebihi stok | Ubah Baik → Rusak lebih dari unit baik yang tidak dipinjam | Ditolak dengan pesan jumlah stok; tidak ada perubahan | N | UbahKondisiStokTest | Sesuai | Lulus |
+| UKS-04 | Validasi | Kondisi asal = baru, jumlah 0, keterangan kosong, kondisi tidak dikenal | Ditolak dengan pesan validasi | N | UbahKondisiStokTest | Sesuai | Lulus |
+| UKS-05 | Alat ber-QR | Kirim form untuk alat metode QR | Ditolak; diarahkan ke Unit & Kondisi | N | UbahKondisiStokTest | Sesuai | Lulus |
+| UKS-06 | Peringatan stok | Stok rusak membuat ajuan disetujui kekurangan | Perubahan disimpan + peringatan merah | N | UbahKondisiStokTest | Sesuai | Lulus |
+| UKS-07 | Tampilan & menu | Buka detail jenis barang stok jumlah; menu Aksi di Unit & Kondisi | Form & Riwayat Kondisi Stok tampil; menu "Perbaikan selesai" (bila ada) & "Ubah kondisi" | P | UbahKondisiStokTest | Sesuai (dicek di browser 18 Des 2026) | Lulus |
+
+Hasil terakhir: **284 tes lulus**.
